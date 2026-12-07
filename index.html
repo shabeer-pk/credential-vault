@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Credential Vault</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b1020">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#0b1020;--bg2:#121933;--card:#161e3a;--card2:#1b2447;--line:#2a3560;
+  --txt:#e8ecff;--mut:#8f9bc9;--acc:#2dd4bf;--acc2:#6366f1;--danger:#f43f5e;--ok:#22c55e;--warn:#f59e0b;
+  --r:16px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,"Noto Sans Malayalam","Noto Sans Arabic",Tahoma,sans-serif;background:radial-gradient(1200px 700px at 85% -10%,#24306b55,transparent),radial-gradient(900px 600px at -10% 110%,#0f766e44,transparent),var(--bg);color:var(--txt);-webkit-font-smoothing:antialiased}
+.hide{display:none!important}
+.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+input,select,textarea{font:inherit;color:var(--txt);background:#0e1530;border:1px solid var(--line);border-radius:12px;padding:11px 13px;width:100%;outline:none;transition:.15s}
+input:focus,select:focus,textarea:focus{border-color:var(--acc);box-shadow:0 0 0 3px #2dd4bf26}
+textarea{resize:vertical;min-height:70px}
+label{display:block;font-size:12px;color:var(--mut);margin:12px 0 6px;letter-spacing:.3px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 15px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-weight:600;font-size:14px;transition:.15s;white-space:nowrap}
+.btn:hover{border-color:var(--acc);transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(135deg,var(--acc),#38bdf8);color:#04211d;border:0}
+.btn.danger{color:var(--danger)}
+.btn.sm{padding:7px 11px;font-size:13px}
+.ibtn{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:var(--mut);transition:.15s}
+.ibtn:hover{background:#ffffff12;color:var(--txt)}
+.ibtn.d:hover{color:var(--danger)}
+
+.mono,.val a{direction:ltr;unicode-bidi:isolate}
+.langsel{position:absolute;top:14px;inset-inline-end:14px;width:auto;padding:8px 12px;font-size:13px}
+.btn:disabled{opacity:.4;pointer-events:none}
+.link{display:block;margin:14px auto 0;color:var(--acc);font-size:13px;text-decoration:underline}
+.link.danger{color:var(--danger)}
+/* lock */
+#lock,#auth{position:fixed;inset:0;display:grid;place-items:center;padding:20px;z-index:50}
+.sync{font-size:11px;margin-inline-start:6px}
+.lockcard{width:min(400px,100%);background:linear-gradient(180deg,#1a2350cc,#121933cc);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:24px;padding:34px 28px;text-align:center;box-shadow:0 30px 80px #0008}
+.logo{width:68px;height:68px;margin:0 auto 16px;border-radius:20px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;color:#fff;box-shadow:0 10px 30px #2dd4bf44}
+.logo .i{width:32px;height:32px}
+.lockcard h1{font-size:23px;margin-bottom:6px}
+.lockcard p{color:var(--mut);font-size:14px;margin-bottom:20px;line-height:1.5}
+.lockcard input{margin-bottom:10px;text-align:center;font-size:16px}
+.lockcard .btn{width:100%;justify-content:center;padding:13px;margin-top:4px}
+.err{color:var(--danger);font-size:13px;min-height:18px;margin-top:10px}
+.shake{animation:sh .35s}
+@keyframes sh{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.lockcard small{display:block;color:var(--mut);font-size:12px;margin-top:14px;line-height:1.5}
+
+/* app */
+header{position:sticky;top:0;z-index:20;background:#0b1020d9;backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.hwrap{max-width:1180px;margin:0 auto;padding:12px 18px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:11px;margin-inline-end:auto}
+.brand .logo{width:40px;height:40px;margin:0;border-radius:12px}
+.brand .logo .i{width:20px;height:20px}
+.brand b{font-size:17px;display:block}
+.brand span{font-size:12px;color:var(--mut)}
+.hact{display:flex;gap:8px;flex-wrap:wrap}
+main{max-width:1180px;margin:0 auto;padding:20px 18px 70px}
+.tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.search{position:relative;flex:1 1 260px}
+.search .i{position:absolute;inset-inline-start:13px;top:50%;transform:translateY(-50%);color:var(--mut)}
+.search input{padding-inline-start:40px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{padding:7px 14px;border-radius:99px;border:1px solid var(--line);font-size:13px;color:var(--mut);background:#ffffff06}
+.chip.on{background:var(--acc);color:#04211d;border-color:var(--acc);font-weight:700}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.card{background:linear-gradient(180deg,var(--card),#131a36);border:1px solid var(--line);border-radius:var(--r);padding:16px;transition:.2s;animation:in .3s both}
+.card:hover{border-color:#3d4b8a;transform:translateY(-2px);box-shadow:0 14px 36px #0006}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.ch{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.av{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:18px;color:#fff;flex:none}
+.nm{font-weight:700;font-size:16px;word-break:break-word}
+.tag{display:inline-block;font-size:11px;color:var(--acc);background:#2dd4bf1a;padding:2px 9px;border-radius:99px;margin-top:3px}
+.acts{margin-inline-start:auto;display:flex}
+.row{display:flex;align-items:center;gap:8px;padding:7px 10px;background:#0e1530;border-radius:11px;margin-top:7px;min-height:42px}
+.lb{font-size:11px;color:var(--mut);width:56px;flex:none;text-transform:uppercase;letter-spacing:.5px}
+.val{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.val a{color:#7dd3fc;text-decoration:none}
+.val a:hover{text-decoration:underline}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.5px}
+.note{font-size:12.5px;color:var(--mut);margin-top:9px;line-height:1.5;white-space:pre-wrap;word-break:break-word}
+.empty{grid-column:1/-1;text-align:center;padding:70px 20px;color:var(--mut)}
+.empty .logo{opacity:.8}
+.empty h3{color:var(--txt);margin-bottom:6px}
+
+/* dialogs */
+dialog{border:1px solid var(--line);border-radius:20px;background:var(--bg2);color:var(--txt);padding:0;width:min(520px,calc(100% - 24px));max-height:92vh;overflow:auto;margin:auto}
+dialog::backdrop{background:#02051099;backdrop-filter:blur(4px)}
+.dh{display:flex;align-items:center;padding:18px 20px 4px}
+.dh h2{font-size:18px;margin-inline-end:auto}
+.db{padding:6px 20px 20px}
+.df{display:flex;gap:10px;justify-content:flex-end;padding:0 20px 20px;flex-wrap:wrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pwrow{display:flex;gap:6px}
+.meter{height:5px;border-radius:9px;background:#0e1530;margin-top:8px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;transition:.25s}
+.sec{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+.sec h3{font-size:14px;margin-bottom:4px}
+.sec p{font-size:12.5px;color:var(--mut);line-height:1.55;margin-bottom:10px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.status{font-size:13px;margin:8px 0}
+.ok{color:var(--ok)}.bad{color:var(--danger)}
+.switch{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:13px;color:var(--mut)}
+.switch input{width:auto}
+code{background:#0e1530;padding:2px 6px;border-radius:6px;font-size:12px;word-break:break-all}
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,30px);background:#0e1530;border:1px solid var(--acc);color:var(--txt);padding:11px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:560px){
+  .two{grid-template-columns:1fr}
+  #grid{grid-template-columns:1fr}
+  .hact .btn span{display:none}
+  .hact .btn{padding:10px}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></symbol>
+<symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></symbol>
+<symbol id="i-eye" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></symbol>
+<symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M18 10h-1.3A8 8 0 109 20h9a5 5 0 000-10z"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/></symbol>
+<symbol id="i-link" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6"/><path d="M15 3h6v6M10 14L21 3"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.3-4.3"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+<symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1"/><circle cx="15.5" cy="15.5" r="1"/><circle cx="15.5" cy="8.5" r="1"/><circle cx="8.5" cy="15.5" r="1"/></symbol>
+</defs>
+</svg>
+
+<!-- ACCOUNT SIGN-IN (cloud mode) -->
+<div id="auth" class="hide">
+  <select class="langsel" aria-label="Language"><option value="en">English</option><option value="ar">العربية</option><option value="ml">മലയാളം</option></select>
+  <form class="lockcard" id="authForm" autocomplete="on">
+    <div class="logo"><svg class="i"><use href="#i-shield"/></svg></div>
+    <h1 id="auH">Credential Vault</h1>
+    <p id="auP">Sign in to sync your vault on all your devices.</p>
+    <input type="email" id="auEmail" placeholder="Email" autocomplete="email" dir="ltr">
+    <input type="password" id="auPass" placeholder="Account password" autocomplete="current-password">
+    <input type="password" id="auPass2" class="hide" placeholder="Confirm account password" autocomplete="new-password">
+    <button class="btn primary" id="auBtn" type="submit">Sign in</button>
+    <div class="err" id="auErr"></div>
+    <button type="button" class="link" id="auForgot">Forgot account password?</button>
+    <button type="button" class="link" id="auToggle">New here? Create an account</button>
+    <small id="auNote">This password only signs you in.</small>
+  </form>
+</div>
+
+<!-- LOCK SCREEN -->
+<div id="lock">
+  <select id="langSel" class="langsel" aria-label="Language"><option value="en">English</option><option value="ar">العربية</option><option value="ml">മലയാളം</option></select>
+  <form class="lockcard" id="lockForm" autocomplete="off">
+    <div class="logo"><svg class="i"><use href="#i-shield"/></svg></div>
+    <h1>Credential Vault</h1>
+    <p id="lockSub">Enter your master password to unlock.</p>
+    <input type="password" id="mp" placeholder="Master password" autocomplete="off">
+    <input type="password" id="mp2" class="hide" placeholder="Confirm master password" autocomplete="off">
+    <button class="btn primary" id="unlockBtn" type="submit">Unlock</button>
+    <div class="err" id="lockErr"></div>
+    <small id="lockNote"></small>
+    <button type="button" class="link hide" id="forgotBtn">Forgot password?</button>
+    <button type="button" class="link hide" id="signOutBtn">Sign out</button>
+    <button type="button" class="link hide instBtn" id="instLock">Install app</button>
+  </form>
+  <form class="lockcard hide" id="resetForm" autocomplete="off">
+    <div class="logo"><svg class="i"><use href="#i-lock"/></svg></div>
+    <h1 id="rsT">Reset master password</h1>
+    <p id="rsP">Enter your Recovery Key and choose a new master password.</p>
+    <input id="rkIn" dir="ltr" class="mono" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" style="font-size:14px">
+    <input type="password" id="rn1" placeholder="New master password" autocomplete="new-password">
+    <input type="password" id="rn2" placeholder="Confirm new password" autocomplete="new-password">
+    <button class="btn primary" id="rsBtn" type="submit">Reset password</button>
+    <button class="btn" id="rsBack" type="button" style="margin-top:8px">Back</button>
+    <div class="err" id="rsErr"></div>
+    <button type="button" class="link danger" id="eraseBtn">Lost the Recovery Key too? Erase vault</button>
+  </form>
+</div>
+
+<!-- APP -->
+<div id="app" class="hide">
+  <header><div class="hwrap">
+    <div class="brand">
+      <div class="logo"><svg class="i"><use href="#i-shield"/></svg></div>
+      <div><b>Credential Vault</b><span id="count">0 entries</span> <span id="syncSt" class="sync"></span></div>
+    </div>
+    <div class="hact">
+      <button class="btn primary" id="addBtn"><svg class="i"><use href="#i-plus"/></svg><span>Add</span></button>
+      <button class="btn" id="xlsxBtn" title="Export to Excel"><svg class="i"><use href="#i-down"/></svg><span>Excel</span></button>
+      <button class="btn" id="impBtn" title="Import from Excel / CSV"><svg class="i"><use href="#i-up"/></svg><span>Import</span></button>
+      <button class="btn" id="driveBtn" title="Google Drive & Backup"><svg class="i"><use href="#i-cloud"/></svg><span>Drive</span></button>
+      <button class="btn" id="setBtn" title="Settings"><svg class="i"><use href="#i-gear"/></svg><span>Settings</span></button>
+      <button class="btn hide instBtn" id="instBtn"><svg class="i"><use href="#i-down"/></svg><span>Install app</span></button>
+      <button class="btn danger" id="lockBtn" title="Lock now"><svg class="i"><use href="#i-lock"/></svg><span>Lock</span></button>
+    </div>
+  </div></header>
+  <main>
+    <div class="tools">
+      <div class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" placeholder="Search app, user, link…" autocomplete="off"></div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div id="grid"></div>
+  </main>
+</div>
+
+<!-- ADD / EDIT -->
+<dialog id="dlgItem">
+  <form id="itemForm" autocomplete="off">
+    <div class="dh"><h2 id="itemTitle">Add credential</h2><button type="button" class="ibtn" data-close><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="db">
+      <label>Application / Service *</label>
+      <input id="fName" required placeholder="e.g. Foodics, Wati, Google Admin">
+      <div class="two">
+        <div><label>Category</label><input id="fCat" list="catList" placeholder="Email, Server, POS…"><datalist id="catList"></datalist></div>
+        <div><label>Link (URL)</label><input id="fUrl" dir="ltr" placeholder="https://…"></div>
+      </div>
+      <label>Username / Email</label>
+      <input id="fUser" dir="ltr" autocomplete="off">
+      <label>Password</label>
+      <div class="pwrow">
+        <input id="fPass" dir="ltr" type="password" autocomplete="new-password" class="mono">
+        <button type="button" class="btn sm" id="fEye" title="Show"><svg class="i"><use href="#i-eye"/></svg></button>
+        <button type="button" class="btn sm" id="fGen" title="Generate strong password"><svg class="i"><use href="#i-dice"/></svg></button>
+      </div>
+      <div class="meter"><i id="meter"></i></div>
+      <label>Notes</label>
+      <textarea id="fNote" placeholder="2FA, security question, account owner…"></textarea>
+    </div>
+    <div class="df"><button type="button" class="btn" data-close>Cancel</button><button class="btn primary" type="submit">Save</button></div>
+  </form>
+</dialog>
+
+<!-- PASSWORD PROMPT -->
+<dialog id="dlgPw">
+  <form id="pwForm">
+    <div class="dh"><h2 id="pwTitle">Password</h2></div>
+    <div class="db"><p id="pwText" style="color:var(--mut);font-size:13.5px;line-height:1.5;margin:6px 0 4px"></p><input type="password" id="pwIn" autocomplete="off"></div>
+    <div class="df"><button type="button" class="btn" id="pwCancel">Cancel</button><button class="btn primary" type="submit">OK</button></div>
+  </form>
+</dialog>
+
+<!-- DRIVE & BACKUP -->
+<dialog id="dlgBk">
+  <div class="dh"><h2 id="bkTitle">Backup file</h2><button class="ibtn" data-close><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="db">
+    <p id="bkP" style="font-size:13px;color:var(--mut);line-height:1.6;margin:6px 0 14px">Your vault already syncs to the cloud. You can also keep an encrypted backup file offline.</p>
+    <div class="btns">
+      <button class="btn sm" id="bkDown"><svg class="i"><use href="#i-down"/></svg>Download backup</button>
+      <button class="btn sm" id="bkUp"><svg class="i"><use href="#i-up"/></svg>Restore / merge backup</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- SETTINGS -->
+<dialog id="dlgSet">
+  <div class="dh"><h2>Settings</h2><button class="ibtn" data-close><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="db">
+    <label id="lblLang">Language</label>
+    <select id="sLangSel"><option value="en">English</option><option value="ar">العربية</option><option value="ml">മലയാളം</option></select>
+    <label>Auto-lock after inactivity</label>
+    <select id="sLock"><option value="1">1 minute</option><option value="2">2 minutes</option><option value="5">5 minutes</option><option value="15">15 minutes</option><option value="0">Never</option></select>
+    <div class="sec">
+      <h3>Change master password</h3>
+      <p>The vault is re-encrypted with the new password. Backups made earlier still need the old one.</p>
+      <input type="password" id="sNew" placeholder="New master password (min 8 chars)" autocomplete="new-password" style="margin-bottom:8px">
+      <input type="password" id="sNew2" placeholder="Confirm new password" autocomplete="new-password">
+      <div class="btns" style="margin-top:10px"><button class="btn sm primary" id="sChange">Change password</button></div>
+    </div>
+    <div class="sec">
+      <h3 id="recH">Recovery key</h3>
+      <p id="recP">Lets you reset a forgotten master password without losing data.</p>
+      <div class="status" id="recSt"></div>
+      <div class="btns"><button class="btn sm" id="recNew">Generate new recovery key</button></div>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="dlgRec">
+  <div class="dh"><h2 id="recTitle">Save your Recovery Key</h2></div>
+  <div class="db">
+    <p id="recText" style="color:var(--mut);font-size:13.5px;line-height:1.6;margin:6px 0 14px"></p>
+    <div id="recKey" class="mono" dir="ltr" style="user-select:all;text-align:center;font-size:19px;font-weight:700;letter-spacing:1.5px;padding:16px;background:#0e1530;border:1px dashed var(--acc);border-radius:14px;word-break:break-all"></div>
+    <div class="btns" style="margin-top:12px;justify-content:center">
+      <button type="button" class="btn sm" id="recCopy"><svg class="i"><use href="#i-copy"/></svg>Copy</button>
+      <button type="button" class="btn sm" id="recDown"><svg class="i"><use href="#i-down"/></svg>Download</button>
+    </div>
+    <label class="switch" id="recAckL"><input type="checkbox" id="recAck"> I have saved my Recovery Key</label>
+  </div>
+  <div class="df"><button class="btn primary" id="recCont" disabled>Continue</button></div>
+</dialog>
+
+<input type="file" id="fileImp" accept=".xlsx,.xls,.csv" class="hide">
+<input type="file" id="fileBk" accept=".json,application/json" class="hide">
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* === FIREBASE WEB CONFIG: paste yours here (see SETUP.txt). Leave apiKey empty = local-only mode (no login, no cloud). === */
+const FIREBASE_CONFIG={apiKey:"AIzaSyAcJXO7aMsgRe-CAqar5VxQ8oJ70D2np8M",authDomain:"wakame-credential-vault.firebaseapp.com",projectId:"wakame-credential-vault",appId:"1:463033392187:web:69b14f2b3de9ec4469101e"};
+const $=s=>document.querySelector(s);
+let STORE='cv_vault_v1';const CFG='cv_cfg';
+const S={vault:{items:[]},key:null,salt:null,cat:'All',q:'',revealed:new Set(),editId:null};
+const enc=new TextEncoder(),dec=new TextDecoder();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cfg=()=>{try{return Object.assign({lock:5,auto:false},JSON.parse(localStorage.getItem(CFG)||'{}'))}catch{return{lock:5,auto:false}}};
+const setCfg=o=>localStorage.setItem(CFG,JSON.stringify(Object.assign(cfg(),o)));
+const L={
+en:{appName:'Credential Vault',lockSubUnlock:'Enter your master password to unlock.',lockSubNew:'First time here. Create a master password to protect all your credentials.',lockNoteNew:'There is no way to recover a forgotten master password. Keep it safe.',mp:'Master password',mp2:'Confirm master password',unlock:'Unlock',create:'Create vault',noCrypto:'This browser blocks encryption here. Open the app over https:// (e.g. GitHub Pages) or from localhost.',min8:'Use at least 8 characters.',mismatch:'Passwords do not match.',wrongMp:'Wrong master password.',entry1:'1 entry',entriesN:'{n} entries',add:'Add',excel:'Excel',imp:'Import',drive:'Drive',settings:'Settings',lock:'Lock',tExcel:'Export to Excel',tImp:'Import from Excel / CSV',tDrive:'Google Drive & Backup',tLock:'Lock now',search:'Search app, user, link…',all:'All',noMatch:'No matches',tryOther:'Try a different search or category.',emptyT:'Your vault is empty',emptyH:'Press <b>Add</b> to save your first credential, or <b>Import</b> your Excel sheet.',lnk:'Link',usr:'User',pas:'Pass',tOpen:'Open',tCopyU:'Copy username',tShow:'Show / hide',tCopyP:'Copy password',tEdit:'Edit',tDel:'Delete',addTitle:'Add credential',editTitle:'Edit credential',lName:'Application / Service *',lCat:'Category',lUrl:'Link (URL)',lUser:'Username / Email',lPass:'Password',lNote:'Notes',phName:'e.g. Foodics, Wati, Google Admin',phCat:'Email, Server, POS…',phNote:'2FA, security question, account owner…',cancel:'Cancel',save:'Save',ok:'OK',tGen:'Generate strong password',bkPwT:'Backup password',bkPwX:'Enter the master password that was used when this backup was made (or the Recovery Key).',dTitle:'Google Drive & Backup',dIntro:'Only the <b>encrypted</b> vault file (<code>credential-vault.enc.json</code>) goes to your Drive. Nobody can read it without your master password.',dCid:'Google OAuth Client ID',dConnect:'Connect',dSave:'Save to Drive',dLoad:'Load from Drive',dAuto:'Auto-save to Drive after every change (while connected)',dSetupH:'One-time Google setup',dSetupP:'1) console.cloud.google.com → new project → enable <b>Google Drive API</b>.<br>2) APIs & Services → Credentials → Create <b>OAuth client ID</b> → type <b>Web application</b>.<br>3) Under <b>Authorized JavaScript origins</b> add: <code id="origin">{o}</code><br>4) Paste the Client ID above and press Connect. (Consent screen: Internal works for Workspace accounts.)',dBkH:'Offline backup file',dBkP:'Encrypted backup you can keep anywhere (USB, WhatsApp to yourself, etc.).',dBkDown:'Download backup',dBkUp:'Restore / merge backup',sNoId:'Add your Client ID to enable Drive.',sOn:'● Connected to Google Drive',sOff:'○ Not connected (sign-in needed each session)',setTitle:'Settings',sLang:'Language',sAuto:'Auto-lock after inactivity',o1:'1 minute',o2:'2 minutes',o5:'5 minutes',o15:'15 minutes',o0:'Never',sChH:'Change master password',sChP:'The vault is re-encrypted with the new password. Backups made earlier still need the old one.',phNew:'New master password (min 8 chars)',phNew2:'Confirm new password',sChBtn:'Change password',forgot:'Forgot password?',rsTitle:'Reset master password',rsText:'Enter your Recovery Key and choose a new master password. All your saved credentials stay intact.',rkPh:'Recovery Key (XXXX-XXXX-…)',rsBtn:'Reset password',back:'Back',rsBad:'Invalid Recovery Key.',rsNone:'This vault has no Recovery Key yet. If you remember the old password, unlock once and create one in Settings.',rsDone:'Password reset. Your data is intact.',eraseBtn:'Lost the Recovery Key too? Erase vault',cErase:'This permanently deletes the vault stored in THIS browser. A copy in Google Drive or a backup file is not touched. Continue?',tErased:'Vault erased. You can create a new one.',recTitle:'Save your Recovery Key',recText:'If you ever forget your master password, this key is the ONLY way to reset it without losing data. Save it offline (print it or keep the file somewhere safe, not on this PC). It is shown only once.',recCopy:'Copy',recDown:'Download',recAck:'I have saved my Recovery Key',recCont:'Continue',recSetH:'Recovery key',recSetP:'Lets you reset a forgotten master password without losing data.',recSetOn:'● Recovery key is set',recSetOff:'○ No recovery key yet',recNewBtn:'Generate new recovery key',cRecNew:'Generate a new key? The old recovery key will stop working.',recName:'Recovery key',yourName:'Your name',needName:'Enter your name.',addUser:'+ Add another user',install:'Install app',auP:'Sign in to sync your vault on all your devices.',auEmail:'Email',auPass:'Account password',auPass2:'Confirm account password',auIn:'Sign in',auUp:'Create account',auToUp:'New here? Create an account',auToIn:'Already have an account? Sign in',auForgot:'Forgot account password?',auNote:'This password only signs you in. Your saved logins are encrypted separately with your master password, which never leaves your device.',auErrCred:'Wrong email or password.',auErrExists:'This email already has an account. Please sign in.',auErrEmail:'Enter a valid email address.',auErrNet:'No internet connection.',auErrMany:'Too many attempts. Try again in a few minutes.',auErrOther:'Sign-in failed ({x}).',auReset:'Password reset link sent to {x}. Check your inbox and spam folder.',auNeedEmail:'Type your email first.',auOffline:'Cannot reach the sign-in service. Check your internet connection.',signOut:'Sign out',syncOk:'☁ Synced',syncing:'☁ Syncing…',syncOff:'⚠ Offline, will sync later',syncErr:'⚠ Sync problem',cEraseCloud:'This permanently deletes your vault from the cloud AND from this device. Backup files you saved are not touched. Continue?',tPulled:'Updated from cloud',bkTitle:'Backup file',bkP:'Your vault already syncs to the cloud. You can also keep an encrypted backup file offline.',tCopied:'{x} copied',tPw:'Password',tUs:'Username',tBlocked:'Copy blocked by browser',tDeleted:'Deleted',cDel:'Delete "{x}"?',tSaved:'Saved',tNoExp:'Nothing to export',cExcel:'The Excel file will contain PASSWORDS IN PLAIN TEXT.\nKeep it safe and delete it after use. Continue?',tExcelOk:'Excel exported',tCsv:'Excel library offline: saved as CSV (opens in Excel)',tNoXl:'Excel reader unavailable offline. Save the sheet as CSV and import that.',tReadFail:'Could not read that file',tNoRows:'No data rows found',tHdr:'Header row not recognised (need Application / Username / Password columns)',tImported:'{n} entries imported',tBadPw:'Wrong password or damaged file',tNothingNew:'Nothing new in that backup',cAdd:'Add {n} new entries from the backup?',tAdded:'{n} entries added',tBkDown:'Encrypted backup downloaded',tBadBk:'Not a valid backup file',tNeedCid:'Enter the Client ID first',tOffline:'Cannot reach Google (offline?)',tGFail:'Google sign-in failed',tGCancel:'Google sign-in cancelled',tConn:'Connected',tDSaved:'Saved to Google Drive',tDErr:'Drive error: {x}',tNoFile:'No vault file found in Drive yet',tSynced:'Synced to Drive',tSyncFail:'Drive sync failed',tLockUp:'Auto-lock updated',tChanged:'Master password changed'},
+ar:{appName:'خزنة بيانات الدخول',lockSubUnlock:'أدخل كلمة المرور الرئيسية لفتح الخزنة.',lockSubNew:'أول مرة هنا. أنشئ كلمة مرور رئيسية لحماية جميع بيانات الدخول.',lockNoteNew:'لا توجد طريقة لاسترجاع كلمة المرور الرئيسية إذا نسيتها. احتفظ بها في مكان آمن.',mp:'كلمة المرور الرئيسية',mp2:'تأكيد كلمة المرور الرئيسية',unlock:'فتح',create:'إنشاء الخزنة',noCrypto:'هذا المتصفح يمنع التشفير هنا. افتح التطبيق عبر https:// (مثل GitHub Pages) أو من localhost.',min8:'استخدم 8 أحرف على الأقل.',mismatch:'كلمتا المرور غير متطابقتين.',wrongMp:'كلمة المرور الرئيسية غير صحيحة.',entry1:'عنصر واحد',entriesN:'{n} عنصر',add:'إضافة',excel:'Excel',imp:'استيراد',drive:'Drive',settings:'الإعدادات',lock:'قفل',tExcel:'تصدير إلى Excel',tImp:'استيراد من Excel / CSV',tDrive:'Google Drive والنسخ الاحتياطي',tLock:'قفل الآن',search:'ابحث عن تطبيق أو مستخدم أو رابط…',all:'الكل',noMatch:'لا توجد نتائج',tryOther:'جرّب بحثًا أو فئة مختلفة.',emptyT:'خزنتك فارغة',emptyH:'اضغط <b>إضافة</b> لحفظ أول بيانات دخول، أو <b>استيراد</b> ملف Excel الخاص بك.',lnk:'الرابط',usr:'المستخدم',pas:'السر',tOpen:'فتح',tCopyU:'نسخ اسم المستخدم',tShow:'إظهار / إخفاء',tCopyP:'نسخ كلمة المرور',tEdit:'تعديل',tDel:'حذف',addTitle:'إضافة بيانات دخول',editTitle:'تعديل بيانات الدخول',lName:'التطبيق / الخدمة *',lCat:'الفئة',lUrl:'الرابط (URL)',lUser:'اسم المستخدم / البريد',lPass:'كلمة المرور',lNote:'ملاحظات',phName:'مثال: Foodics, Wati, Google Admin',phCat:'بريد، خادم، نقاط بيع…',phNote:'المصادقة الثنائية، سؤال الأمان، مالك الحساب…',cancel:'إلغاء',save:'حفظ',ok:'موافق',tGen:'إنشاء كلمة مرور قوية',bkPwT:'كلمة مرور النسخة الاحتياطية',bkPwX:'أدخل كلمة المرور الرئيسية التي استُخدمت عند إنشاء هذه النسخة (أو مفتاح الاسترداد).',dTitle:'Google Drive والنسخ الاحتياطي',dIntro:'يُرسل إلى Drive ملف الخزنة <b>المشفّر</b> فقط (<code>credential-vault.enc.json</code>). لا أحد يستطيع قراءته دون كلمة المرور الرئيسية.',dCid:'معرّف عميل Google OAuth',dConnect:'اتصال',dSave:'حفظ في Drive',dLoad:'تحميل من Drive',dAuto:'حفظ تلقائي في Drive بعد كل تغيير (أثناء الاتصال)',dSetupH:'إعداد Google لمرة واحدة',dSetupP:'1) console.cloud.google.com ← مشروع جديد ← فعّل <b>Google Drive API</b>.<br>2) APIs & Services ← Credentials ← أنشئ <b>OAuth client ID</b> من نوع <b>Web application</b>.<br>3) في <b>Authorized JavaScript origins</b> أضف: <code id="origin">{o}</code><br>4) الصق معرّف العميل أعلاه واضغط اتصال. (شاشة الموافقة: Internal مناسبة لحسابات Workspace.)',dBkH:'ملف نسخ احتياطي دون اتصال',dBkP:'نسخة احتياطية مشفّرة يمكنك حفظها في أي مكان (فلاش، واتساب لنفسك، إلخ).',dBkDown:'تنزيل النسخة',dBkUp:'استعادة / دمج نسخة',sNoId:'أضف معرّف العميل لتفعيل Drive.',sOn:'● متصل بـ Google Drive',sOff:'○ غير متصل (يلزم تسجيل الدخول في كل جلسة)',setTitle:'الإعدادات',sLang:'اللغة',sAuto:'القفل التلقائي بعد عدم النشاط',o1:'دقيقة واحدة',o2:'دقيقتان',o5:'5 دقائق',o15:'15 دقيقة',o0:'أبدًا',sChH:'تغيير كلمة المرور الرئيسية',sChP:'يُعاد تشفير الخزنة بكلمة المرور الجديدة. النسخ الاحتياطية السابقة تحتاج إلى كلمة المرور القديمة.',phNew:'كلمة المرور الرئيسية الجديدة (8 أحرف على الأقل)',phNew2:'تأكيد كلمة المرور الجديدة',sChBtn:'تغيير كلمة المرور',forgot:'نسيت كلمة المرور؟',rsTitle:'إعادة تعيين كلمة المرور الرئيسية',rsText:'أدخل مفتاح الاسترداد واختر كلمة مرور رئيسية جديدة. تبقى جميع بياناتك المحفوظة كما هي.',rkPh:'مفتاح الاسترداد (XXXX-XXXX-…)',rsBtn:'إعادة تعيين',back:'رجوع',rsBad:'مفتاح الاسترداد غير صحيح.',rsNone:'لا يوجد مفتاح استرداد لهذه الخزنة بعد. إذا كنت تتذكر كلمة المرور القديمة، افتح الخزنة مرة وأنشئ مفتاحًا من الإعدادات.',rsDone:'تمت إعادة تعيين كلمة المرور. بياناتك سليمة.',eraseBtn:'فقدت مفتاح الاسترداد أيضًا؟ احذف الخزنة',cErase:'سيؤدي هذا إلى حذف الخزنة المخزنة في هذا المتصفح نهائيًا. النسخة في Google Drive أو ملف النسخ الاحتياطي لن تتأثر. هل تريد المتابعة؟',tErased:'تم حذف الخزنة. يمكنك إنشاء خزنة جديدة.',recTitle:'احفظ مفتاح الاسترداد',recText:'إذا نسيت كلمة المرور الرئيسية يومًا، فهذا المفتاح هو الطريقة الوحيدة لإعادة تعيينها دون فقدان البيانات. احفظه خارج الجهاز (اطبعه أو احتفظ بالملف في مكان آمن بعيدًا عن هذا الكمبيوتر). يُعرض مرة واحدة فقط.',recCopy:'نسخ',recDown:'تنزيل',recAck:'لقد حفظت مفتاح الاسترداد',recCont:'متابعة',recSetH:'مفتاح الاسترداد',recSetP:'يتيح لك إعادة تعيين كلمة المرور الرئيسية المنسية دون فقدان البيانات.',recSetOn:'● مفتاح الاسترداد مفعّل',recSetOff:'○ لا يوجد مفتاح استرداد بعد',recNewBtn:'إنشاء مفتاح استرداد جديد',cRecNew:'إنشاء مفتاح جديد؟ سيتوقف مفتاح الاسترداد القديم عن العمل.',recName:'مفتاح الاسترداد',yourName:'اسمك',needName:'أدخل اسمك.',addUser:'+ إضافة مستخدم آخر',install:'تثبيت التطبيق',auP:'سجّل الدخول لمزامنة خزنتك على جميع أجهزتك.',auEmail:'البريد الإلكتروني',auPass:'كلمة مرور الحساب',auPass2:'تأكيد كلمة مرور الحساب',auIn:'تسجيل الدخول',auUp:'إنشاء حساب',auToUp:'جديد هنا؟ أنشئ حسابًا',auToIn:'لديك حساب؟ سجّل الدخول',auForgot:'نسيت كلمة مرور الحساب؟',auNote:'كلمة المرور هذه تُستخدم لتسجيل الدخول فقط. بياناتك المحفوظة مشفّرة بشكل منفصل بكلمة المرور الرئيسية التي لا تغادر جهازك.',auErrCred:'البريد أو كلمة المرور غير صحيحة.',auErrExists:'هذا البريد لديه حساب بالفعل. يرجى تسجيل الدخول.',auErrEmail:'أدخل بريدًا إلكترونيًا صالحًا.',auErrNet:'لا يوجد اتصال بالإنترنت.',auErrMany:'محاولات كثيرة. حاول مجددًا بعد بضع دقائق.',auErrOther:'فشل تسجيل الدخول ({x}).',auReset:'تم إرسال رابط إعادة التعيين إلى {x}. تحقق من البريد الوارد والرسائل غير المرغوبة.',auNeedEmail:'اكتب بريدك الإلكتروني أولًا.',auOffline:'تعذّر الوصول إلى خدمة تسجيل الدخول. تحقق من اتصال الإنترنت.',signOut:'تسجيل الخروج',syncOk:'☁ تمت المزامنة',syncing:'☁ جارٍ المزامنة…',syncOff:'⚠ غير متصل، ستتم المزامنة لاحقًا',syncErr:'⚠ مشكلة في المزامنة',cEraseCloud:'سيؤدي هذا إلى حذف الخزنة نهائيًا من السحابة ومن هذا الجهاز. ملفات النسخ الاحتياطي المحفوظة لن تتأثر. هل تريد المتابعة؟',tPulled:'تم التحديث من السحابة',bkTitle:'ملف النسخ الاحتياطي',bkP:'خزنتك تتزامن مع السحابة تلقائيًا. يمكنك أيضًا الاحتفاظ بملف نسخ احتياطي مشفّر دون اتصال.',tCopied:'تم نسخ {x}',tPw:'كلمة المرور',tUs:'اسم المستخدم',tBlocked:'المتصفح منع النسخ',tDeleted:'تم الحذف',cDel:'حذف "{x}"؟',tSaved:'تم الحفظ',tNoExp:'لا شيء للتصدير',cExcel:'سيحتوي ملف Excel على كلمات المرور كنص عادي.\nاحتفظ به بأمان واحذفه بعد الاستخدام. هل تريد المتابعة؟',tExcelOk:'تم تصدير Excel',tCsv:'مكتبة Excel غير متاحة دون اتصال: تم الحفظ بصيغة CSV (يفتح في Excel)',tNoXl:'قارئ Excel غير متاح دون اتصال. احفظ الملف بصيغة CSV ثم استورده.',tReadFail:'تعذّرت قراءة الملف',tNoRows:'لم يتم العثور على صفوف بيانات',tHdr:'لم يتم التعرف على صف العناوين (مطلوب أعمدة Application / Username / Password)',tImported:'تم استيراد {n} عنصر',tBadPw:'كلمة مرور خاطئة أو ملف تالف',tNothingNew:'لا جديد في هذه النسخة',cAdd:'إضافة {n} عنصر جديد من النسخة الاحتياطية؟',tAdded:'تمت إضافة {n} عنصر',tBkDown:'تم تنزيل النسخة المشفّرة',tBadBk:'ملف نسخة احتياطية غير صالح',tNeedCid:'أدخل معرّف العميل أولًا',tOffline:'تعذّر الاتصال بـ Google (لا يوجد اتصال؟)',tGFail:'فشل تسجيل الدخول إلى Google',tGCancel:'تم إلغاء تسجيل الدخول إلى Google',tConn:'تم الاتصال',tDSaved:'تم الحفظ في Google Drive',tDErr:'خطأ في Drive: {x}',tNoFile:'لا يوجد ملف خزنة في Drive بعد',tSynced:'تمت المزامنة مع Drive',tSyncFail:'فشلت المزامنة مع Drive',tLockUp:'تم تحديث القفل التلقائي',tChanged:'تم تغيير كلمة المرور الرئيسية'},
+ml:{appName:'ക്രെഡൻഷ്യൽ വോൾട്ട്',lockSubUnlock:'അൺലോക്ക് ചെയ്യാൻ മാസ്റ്റർ പാസ്‌വേഡ് നൽകൂ.',lockSubNew:'ആദ്യമായാണ്. എല്ലാ ക്രെഡൻഷ്യൽസും സംരക്ഷിക്കാൻ ഒരു മാസ്റ്റർ പാസ്‌വേഡ് ഉണ്ടാക്കൂ.',lockNoteNew:'മറന്നുപോയ മാസ്റ്റർ പാസ്‌വേഡ് തിരിച്ചെടുക്കാൻ ഒരു വഴിയുമില്ല. സുരക്ഷിതമായി സൂക്ഷിക്കൂ.',mp:'മാസ്റ്റർ പാസ്‌വേഡ്',mp2:'മാസ്റ്റർ പാസ്‌വേഡ് വീണ്ടും നൽകൂ',unlock:'അൺലോക്ക്',create:'വോൾട്ട് ഉണ്ടാക്കുക',noCrypto:'ഈ ബ്രൗസർ ഇവിടെ എൻക്രിപ്ഷൻ അനുവദിക്കുന്നില്ല. https:// (ഉദാ. GitHub Pages) വഴിയോ localhost-ൽ നിന്നോ തുറക്കൂ.',min8:'കുറഞ്ഞത് 8 അക്ഷരം ഉപയോഗിക്കൂ.',mismatch:'പാസ്‌വേഡുകൾ ചേരുന്നില്ല.',wrongMp:'മാസ്റ്റർ പാസ്‌വേഡ് തെറ്റാണ്.',entry1:'1 എൻട്രി',entriesN:'{n} എൻട്രികൾ',add:'ചേർക്കുക',excel:'Excel',imp:'ഇമ്പോർട്ട്',drive:'Drive',settings:'സെറ്റിംഗ്സ്',lock:'ലോക്ക്',tExcel:'Excel-ലേക്ക് എക്സ്പോർട്ട്',tImp:'Excel / CSV-ൽ നിന്ന് ഇമ്പോർട്ട്',tDrive:'Google Drive & ബാക്കപ്പ്',tLock:'ഇപ്പോൾ ലോക്ക് ചെയ്യുക',search:'ആപ്പ്, യൂസർ, ലിങ്ക് തിരയൂ…',all:'എല്ലാം',noMatch:'ഒന്നും കണ്ടില്ല',tryOther:'മറ്റൊരു തിരയലോ കാറ്റഗറിയോ നോക്കൂ.',emptyT:'വോൾട്ട് ശൂന്യമാണ്',emptyH:'ആദ്യ ക്രെഡൻഷ്യൽ സേവ് ചെയ്യാൻ <b>ചേർക്കുക</b> അമർത്തൂ, അല്ലെങ്കിൽ Excel ഷീറ്റ് <b>ഇമ്പോർട്ട്</b> ചെയ്യൂ.',lnk:'ലിങ്ക്',usr:'യൂസർ',pas:'പാസ്',tOpen:'തുറക്കുക',tCopyU:'യൂസർ നെയിം കോപ്പി',tShow:'കാണിക്കുക / മറയ്ക്കുക',tCopyP:'പാസ്‌വേഡ് കോപ്പി',tEdit:'എഡിറ്റ്',tDel:'ഡിലീറ്റ്',addTitle:'ക്രെഡൻഷ്യൽ ചേർക്കുക',editTitle:'ക്രെഡൻഷ്യൽ എഡിറ്റ്',lName:'ആപ്ലിക്കേഷൻ / സർവീസ് *',lCat:'കാറ്റഗറി',lUrl:'ലിങ്ക് (URL)',lUser:'യൂസർ നെയിം / ഇമെയിൽ',lPass:'പാസ്‌വേഡ്',lNote:'നോട്ട്സ്',phName:'ഉദാ: Foodics, Wati, Google Admin',phCat:'ഇമെയിൽ, സെർവർ, POS…',phNote:'2FA, സെക്യൂരിറ്റി ചോദ്യം, അക്കൗണ്ട് ഉടമ…',cancel:'റദ്ദാക്കുക',save:'സേവ്',ok:'ശരി',tGen:'ശക്തമായ പാസ്‌വേഡ് ഉണ്ടാക്കുക',bkPwT:'ബാക്കപ്പ് പാസ്‌വേഡ്',bkPwX:'ഈ ബാക്കപ്പ് ഉണ്ടാക്കിയപ്പോൾ ഉപയോഗിച്ച മാസ്റ്റർ പാസ്‌വേഡ് നൽകൂ (അല്ലെങ്കിൽ റിക്കവറി കീ).',dTitle:'Google Drive & ബാക്കപ്പ്',dIntro:'എൻക്രിപ്റ്റ് ചെയ്ത വോൾട്ട് ഫയൽ (<code>credential-vault.enc.json</code>) മാത്രമാണ് Drive-ലേക്ക് പോകുന്നത്. മാസ്റ്റർ പാസ്‌വേഡ് ഇല്ലാതെ ആർക്കും വായിക്കാനാവില്ല.',dCid:'Google OAuth ക്ലയന്റ് ഐഡി',dConnect:'കണക്ട്',dSave:'Drive-ലേക്ക് സേവ്',dLoad:'Drive-ൽ നിന്ന് ലോഡ്',dAuto:'ഓരോ മാറ്റത്തിനും Drive-ലേക്ക് ഓട്ടോ-സേവ് (കണക്ട് ആയിരിക്കുമ്പോൾ)',dSetupH:'ഒറ്റത്തവണ Google സെറ്റപ്പ്',dSetupP:'1) console.cloud.google.com → പുതിയ പ്രോജക്റ്റ് → <b>Google Drive API</b> എനേബിൾ ചെയ്യുക.<br>2) APIs & Services → Credentials → <b>Web application</b> ടൈപ്പിൽ <b>OAuth client ID</b> ഉണ്ടാക്കുക.<br>3) <b>Authorized JavaScript origins</b>-ൽ ചേർക്കുക: <code id="origin">{o}</code><br>4) ക്ലയന്റ് ഐഡി മുകളിൽ പേസ്റ്റ് ചെയ്ത് കണക്ട് അമർത്തുക. (Workspace-ന് Internal മതി.)',dBkH:'ഓഫ്‌ലൈൻ ബാക്കപ്പ് ഫയൽ',dBkP:'എവിടെയും സൂക്ഷിക്കാവുന്ന എൻക്രിപ്റ്റഡ് ബാക്കപ്പ് (USB, സ്വന്തം WhatsApp മുതലായവ).',dBkDown:'ബാക്കപ്പ് ഡൗൺലോഡ്',dBkUp:'ബാക്കപ്പ് റീസ്റ്റോർ / മെർജ്',sNoId:'Drive ഉപയോഗിക്കാൻ ക്ലയന്റ് ഐഡി ചേർക്കൂ.',sOn:'● Google Drive-ലേക്ക് കണക്ട് ആണ്',sOff:'○ കണക്ട് ചെയ്തിട്ടില്ല (ഓരോ സെഷനിലും സൈൻ-ഇൻ വേണം)',setTitle:'സെറ്റിംഗ്സ്',sLang:'ഭാഷ',sAuto:'ഉപയോഗിക്കാതിരുന്നാൽ ഓട്ടോ-ലോക്ക്',o1:'1 മിനിറ്റ്',o2:'2 മിനിറ്റ്',o5:'5 മിനിറ്റ്',o15:'15 മിനിറ്റ്',o0:'ഒരിക്കലുമില്ല',sChH:'മാസ്റ്റർ പാസ്‌വേഡ് മാറ്റുക',sChP:'പുതിയ പാസ്‌വേഡ് ഉപയോഗിച്ച് വോൾട്ട് വീണ്ടും എൻക്രിപ്റ്റ് ചെയ്യും. മുമ്പത്തെ ബാക്കപ്പുകൾക്ക് പഴയ പാസ്‌വേഡ് തന്നെ വേണം.',phNew:'പുതിയ മാസ്റ്റർ പാസ്‌വേഡ് (കുറഞ്ഞത് 8 അക്ഷരം)',phNew2:'പുതിയ പാസ്‌വേഡ് വീണ്ടും നൽകൂ',sChBtn:'പാസ്‌വേഡ് മാറ്റുക',forgot:'പാസ്‌വേഡ് മറന്നോ?',rsTitle:'മാസ്റ്റർ പാസ്‌വേഡ് റീസെറ്റ്',rsText:'റിക്കവറി കീ നൽകി പുതിയ മാസ്റ്റർ പാസ്‌വേഡ് തിരഞ്ഞെടുക്കൂ. സേവ് ചെയ്ത ക്രെഡൻഷ്യൽസ് ഒന്നും നഷ്ടപ്പെടില്ല.',rkPh:'റിക്കവറി കീ (XXXX-XXXX-…)',rsBtn:'പാസ്‌വേഡ് റീസെറ്റ്',back:'തിരികെ',rsBad:'റിക്കവറി കീ തെറ്റാണ്.',rsNone:'ഈ വോൾട്ടിന് ഇതുവരെ റിക്കവറി കീ ഇല്ല. പഴയ പാസ്‌വേഡ് ഓർമ്മയുണ്ടെങ്കിൽ ഒരിക്കൽ അൺലോക്ക് ചെയ്ത് Settings-ൽ നിന്ന് ഉണ്ടാക്കൂ.',rsDone:'പാസ്‌വേഡ് റീസെറ്റ് ചെയ്തു. ഡാറ്റ സുരക്ഷിതമാണ്.',eraseBtn:'റിക്കവറി കീയും നഷ്ടമായോ? വോൾട്ട് മായ്ക്കുക',cErase:'ഈ ബ്രൗസറിലുള്ള വോൾട്ട് സ്ഥിരമായി ഡിലീറ്റ് ആകും. Google Drive-ലെ കോപ്പിയോ ബാക്കപ്പ് ഫയലോ ബാധിക്കില്ല. തുടരട്ടെ?',tErased:'വോൾട്ട് മായ്ച്ചു. പുതിയത് ഉണ്ടാക്കാം.',recTitle:'റിക്കവറി കീ സേവ് ചെയ്യൂ',recText:'മാസ്റ്റർ പാസ്‌വേഡ് മറന്നുപോയാൽ ഡാറ്റ നഷ്ടപ്പെടാതെ റീസെറ്റ് ചെയ്യാനുള്ള ഏക വഴി ഈ കീ ആണ്. ഈ PC-യിൽ അല്ലാതെ ഓഫ്‌ലൈൻ ആയി സൂക്ഷിക്കൂ (പ്രിന്റ് എടുക്കുകയോ ഫയൽ സുരക്ഷിത സ്ഥലത്ത് വെക്കുകയോ ചെയ്യുക). ഇത് ഒരിക്കൽ മാത്രമേ കാണിക്കൂ.',recCopy:'കോപ്പി',recDown:'ഡൗൺലോഡ്',recAck:'റിക്കവറി കീ ഞാൻ സേവ് ചെയ്തു',recCont:'തുടരുക',recSetH:'റിക്കവറി കീ',recSetP:'മറന്നുപോയ മാസ്റ്റർ പാസ്‌വേഡ് ഡാറ്റ നഷ്ടപ്പെടാതെ റീസെറ്റ് ചെയ്യാം.',recSetOn:'● റിക്കവറി കീ സെറ്റ് ആണ്',recSetOff:'○ റിക്കവറി കീ ഇല്ല',recNewBtn:'പുതിയ റിക്കവറി കീ ഉണ്ടാക്കുക',cRecNew:'പുതിയ കീ ഉണ്ടാക്കട്ടെ? പഴയ റിക്കവറി കീ പ്രവർത്തിക്കില്ല.',recName:'റിക്കവറി കീ',yourName:'നിങ്ങളുടെ പേര്',needName:'പേര് നൽകൂ.',addUser:'+ മറ്റൊരു യൂസറെ ചേർക്കുക',install:'ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യുക',auP:'എല്ലാ ഉപകരണങ്ങളിലും വോൾട്ട് സിങ്ക് ചെയ്യാൻ സൈൻ-ഇൻ ചെയ്യൂ.',auEmail:'ഇമെയിൽ',auPass:'അക്കൗണ്ട് പാസ്‌വേഡ്',auPass2:'അക്കൗണ്ട് പാസ്‌വേഡ് വീണ്ടും നൽകൂ',auIn:'സൈൻ-ഇൻ',auUp:'അക്കൗണ്ട് ഉണ്ടാക്കുക',auToUp:'പുതിയതാണോ? അക്കൗണ്ട് ഉണ്ടാക്കൂ',auToIn:'അക്കൗണ്ട് ഉണ്ടോ? സൈൻ-ഇൻ ചെയ്യൂ',auForgot:'അക്കൗണ്ട് പാസ്‌വേഡ് മറന്നോ?',auNote:'ഈ പാസ്‌വേഡ് സൈൻ-ഇൻ ചെയ്യാൻ മാത്രമാണ്. സേവ് ചെയ്ത ലോഗിനുകൾ നിങ്ങളുടെ ഉപകരണം വിട്ടുപോകാത്ത മാസ്റ്റർ പാസ്‌വേഡ് കൊണ്ട് വേറെ എൻക്രിപ്റ്റ് ചെയ്തിരിക്കുന്നു.',auErrCred:'ഇമെയിലോ പാസ്‌വേഡോ തെറ്റാണ്.',auErrExists:'ഈ ഇമെയിലിന് അക്കൗണ്ട് ഉണ്ട്. സൈൻ-ഇൻ ചെയ്യൂ.',auErrEmail:'ശരിയായ ഇമെയിൽ വിലാസം നൽകൂ.',auErrNet:'ഇന്റർനെറ്റ് കണക്ഷൻ ഇല്ല.',auErrMany:'ഒരുപാട് ശ്രമങ്ങൾ. കുറച്ച് മിനിറ്റ് കഴിഞ്ഞ് ശ്രമിക്കൂ.',auErrOther:'സൈൻ-ഇൻ പരാജയപ്പെട്ടു ({x}).',auReset:'{x}-ലേക്ക് പാസ്‌വേഡ് റീസെറ്റ് ലിങ്ക് അയച്ചു. ഇൻബോക്സും സ്പാമും നോക്കൂ.',auNeedEmail:'ആദ്യം ഇമെയിൽ ടൈപ്പ് ചെയ്യൂ.',auOffline:'സൈൻ-ഇൻ സർവീസിലേക്ക് എത്താൻ കഴിയുന്നില്ല. ഇന്റർനെറ്റ് നോക്കൂ.',signOut:'സൈൻ-ഔട്ട്',syncOk:'☁ സിങ്ക് ആയി',syncing:'☁ സിങ്ക് ചെയ്യുന്നു…',syncOff:'⚠ ഓഫ്‌ലൈൻ, പിന്നീട് സിങ്ക് ആകും',syncErr:'⚠ സിങ്ക് പ്രശ്നം',cEraseCloud:'ഇത് ക്ലൗഡിൽ നിന്നും ഈ ഉപകരണത്തിൽ നിന്നും വോൾട്ട് സ്ഥിരമായി ഡിലീറ്റ് ചെയ്യും. സേവ് ചെയ്ത ബാക്കപ്പ് ഫയലുകൾ ബാധിക്കില്ല. തുടരട്ടെ?',tPulled:'ക്ലൗഡിൽ നിന്ന് അപ്ഡേറ്റ് ചെയ്തു',bkTitle:'ബാക്കപ്പ് ഫയൽ',bkP:'വോൾട്ട് തനിയെ ക്ലൗഡിലേക്ക് സിങ്ക് ആകുന്നുണ്ട്. എൻക്രിപ്റ്റഡ് ബാക്കപ്പ് ഫയൽ ഓഫ്‌ലൈൻ ആയും സൂക്ഷിക്കാം.',tCopied:'{x} കോപ്പി ചെയ്തു',tPw:'പാസ്‌വേഡ്',tUs:'യൂസർ നെയിം',tBlocked:'ബ്രൗസർ കോപ്പി തടഞ്ഞു',tDeleted:'ഡിലീറ്റ് ചെയ്തു',cDel:'"{x}" ഡിലീറ്റ് ചെയ്യട്ടെ?',tSaved:'സേവ് ചെയ്തു',tNoExp:'എക്സ്പോർട്ട് ചെയ്യാൻ ഒന്നുമില്ല',cExcel:'Excel ഫയലിൽ പാസ്‌വേഡുകൾ പ്ലെയിൻ ടെക്സ്റ്റ് ആയിരിക്കും.\nസുരക്ഷിതമായി സൂക്ഷിക്കുകയും ഉപയോഗിച്ച ശേഷം ഡിലീറ്റ് ചെയ്യുകയും വേണം. തുടരട്ടെ?',tExcelOk:'Excel എക്സ്പോർട്ട് ചെയ്തു',tCsv:'Excel ലൈബ്രറി ഓഫ്‌ലൈൻ: CSV ആയി സേവ് ചെയ്തു (Excel-ൽ തുറക്കാം)',tNoXl:'ഓഫ്‌ലൈനിൽ Excel റീഡർ ലഭ്യമല്ല. ഷീറ്റ് CSV ആയി സേവ് ചെയ്ത് ഇമ്പോർട്ട് ചെയ്യൂ.',tReadFail:'ഫയൽ വായിക്കാൻ കഴിഞ്ഞില്ല',tNoRows:'ഡാറ്റ വരികൾ കണ്ടില്ല',tHdr:'ഹെഡർ വരി തിരിച്ചറിഞ്ഞില്ല (Application / Username / Password കോളങ്ങൾ വേണം)',tImported:'{n} എൻട്രികൾ ഇമ്പോർട്ട് ചെയ്തു',tBadPw:'പാസ്‌വേഡ് തെറ്റ് അല്ലെങ്കിൽ ഫയൽ കേടായി',tNothingNew:'ഈ ബാക്കപ്പിൽ പുതിയതൊന്നുമില്ല',cAdd:'ബാക്കപ്പിൽ നിന്ന് {n} പുതിയ എൻട്രികൾ ചേർക്കട്ടെ?',tAdded:'{n} എൻട്രികൾ ചേർത്തു',tBkDown:'എൻക്രിപ്റ്റഡ് ബാക്കപ്പ് ഡൗൺലോഡ് ചെയ്തു',tBadBk:'സാധുവായ ബാക്കപ്പ് ഫയൽ അല്ല',tNeedCid:'ആദ്യം ക്ലയന്റ് ഐഡി നൽകൂ',tOffline:'Google-ലേക്ക് എത്താൻ കഴിയുന്നില്ല (ഓഫ്‌ലൈൻ?)',tGFail:'Google സൈൻ-ഇൻ പരാജയപ്പെട്ടു',tGCancel:'Google സൈൻ-ഇൻ റദ്ദാക്കി',tConn:'കണക്ട് ആയി',tDSaved:'Google Drive-ലേക്ക് സേവ് ചെയ്തു',tDErr:'Drive പിശക്: {x}',tNoFile:'Drive-ൽ വോൾട്ട് ഫയൽ ഇതുവരെയില്ല',tSynced:'Drive-ലേക്ക് സിങ്ക് ചെയ്തു',tSyncFail:'Drive സിങ്ക് പരാജയപ്പെട്ടു',tLockUp:'ഓട്ടോ-ലോക്ക് അപ്ഡേറ്റ് ചെയ്തു',tChanged:'മാസ്റ്റർ പാസ്‌വേഡ് മാറ്റി'}
+};
+let lang=localStorage.getItem('cv_lang')||'en';if(!L[lang])lang='en';
+const t=(k,v)=>{let s=L[lang]&&L[lang][k];if(s==null)s=L.en[k];if(s==null)s=k;if(v)for(const a in v)s=s.split('{'+a+'}').join(v[a]);return s};
+
+
+/* ---------- crypto ---------- */
+function b64e(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+function b64d(s){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+async function derive(pw,salt){
+  const km=await crypto.subtle.importKey('raw',enc.encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function seal(obj){
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},S.key,enc.encode(JSON.stringify(obj)));
+  return{v:2,rev:S.rev||0,salt:b64e(S.salt),wp:S.wp,rec:S.rec||undefined,iv:b64e(iv),ct:b64e(ct)};
+}
+async function openBlob(blob,key){
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(blob.iv)},key,b64d(blob.ct));
+  return JSON.parse(dec.decode(pt));
+}
+async function persist(){
+  S.rev=(S.rev||0)+1;
+  const blob=await seal(S.vault);
+  localStorage.setItem(STORE,JSON.stringify(blob));
+  cloudPush();
+}
+
+/* ---------- toast ---------- */
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2400)}
+
+/* ---------- lock / unlock ---------- */
+function lockInit(){
+  if(!window.crypto||!crypto.subtle){$('#lockSub').textContent=t('noCrypto');$('#unlockBtn').disabled=true;return}
+  const has=!!localStorage.getItem(STORE);
+  {const so=$('#signOutBtn');so.classList.toggle('hide',!(cloudOn()&&fuser));so.textContent=t('signOut')+(fuser?' ('+fuser.email+')':'')}
+  $('#mp2').classList.toggle('hide',has);$('#forgotBtn').classList.toggle('hide',!has);
+  $('#unlockBtn').textContent=has?t('unlock'):t('create');
+  $('#lockSub').textContent=has?t('lockSubUnlock'):t('lockSubNew');
+  $('#lockNote').textContent=has?'':t('lockNoteNew');
+  setTimeout(()=>$('#mp').focus(),50);
+}
+$('#lockForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const pw=$('#mp').value,err=$('#lockErr');err.textContent='';
+  const has=!!localStorage.getItem(STORE);
+  const btn=$('#unlockBtn');btn.disabled=true;let needRec=false;
+  try{
+    if(!has){
+      if(pw.length<8){err.textContent=t('min8');return}
+      if(pw!==$('#mp2').value){err.textContent=t('mismatch');return}
+      S.salt=crypto.getRandomValues(new Uint8Array(16));
+      const kek=await derive(pw,S.salt);
+      S.dek=crypto.getRandomValues(new Uint8Array(32));S.key=await dekKey(S.dek);
+      S.wp=await wrapRaw(kek,S.dek);S.rec=null;S.rev=0;S.vault={items:[]};needRec=true;
+      await persist();
+    }else{
+      const blob=JSON.parse(localStorage.getItem(STORE));
+      const salt=b64d(blob.salt),kek=await derive(pw,salt);
+      try{
+        if(blob.v===2){
+          const dek=await unwrapRaw(kek,blob.wp);S.key=await dekKey(dek);S.vault=await openBlob(blob,S.key);S.dek=dek;S.wp=blob.wp;S.rec=blob.rec||null;S.rev=blob.rev||0;
+        }else{
+          S.vault=await openBlob(blob,kek);
+          S.dek=crypto.getRandomValues(new Uint8Array(32));S.key=await dekKey(S.dek);S.wp=await wrapRaw(kek,S.dek);S.rec=null;S.rev=0;needRec=true;
+        }
+      }catch{
+        err.textContent=t('wrongMp');
+        const c=$('.lockcard');c.classList.remove('shake');void c.offsetWidth;c.classList.add('shake');return;
+      }
+      S.salt=salt;S.baseRev=+(localStorage.getItem(baseKey())||0);if(needRec)await persist();
+    }
+    $('#mp').value=$('#mp2').value='';try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch{}
+    $('#lock').classList.add('hide');$('#app').classList.remove('hide');
+    render();armIdle();afterUnlock();
+    if(needRec)newRecovery();
+  }finally{btn.disabled=false}
+});
+function lockNow(){
+  S.key=null;S.dek=null;S.wp=null;S.rec=null;S.rev=0;S.baseRev=0;S.vault={items:[]};S.revealed.clear();S.q='';S.cat='All';$('#q').value='';
+  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+  $('#app').classList.add('hide');$('#lock').classList.toggle('hide',cloudOn()&&!fuser);$('#auth').classList.toggle('hide',!(cloudOn()&&!fuser));
+  $('#resetForm').classList.add('hide');$('#lockForm').classList.remove('hide');$('#grid').innerHTML='';clearTimeout(idleT);lockInit();
+}
+$('#lockBtn').onclick=lockNow;
+let idleT;
+function armIdle(){
+  clearTimeout(idleT);const m=+cfg().lock;
+  if(S.key&&m>0)idleT=setTimeout(lockNow,m*60000);
+}
+['click','keydown','mousemove','touchstart','scroll'].forEach(ev=>addEventListener(ev,()=>{if(S.key)armIdle()},{passive:true}));
+
+/* ---------- render ---------- */
+const COLORS=['#6366f1','#0ea5e9','#14b8a6','#f59e0b','#ec4899','#8b5cf6','#22c55e','#ef4444','#06b6d4','#f97316'];
+function colorFor(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return COLORS[h%COLORS.length]}
+function normUrl(u){u=(u||'').trim();if(!u)return'';return /^[a-z][a-z0-9+.-]*:\/\//i.test(u)?u:'https://'+u}
+function host(u){try{return new URL(normUrl(u)).host}catch{return u}}
+function cats(){return[...new Set(S.vault.items.map(i=>i.cat).filter(Boolean))].sort((a,b)=>a.localeCompare(b))}
+function render(){
+  const items=S.vault.items;
+  $('#count').textContent=(cloudOn()&&fuser?fuser.email+' · ':'')+(items.length===1?t('entry1'):t('entriesN',{n:items.length}));
+  const cl=cats();if(S.cat!=='All'&&!cl.includes(S.cat))S.cat='All';
+  $('#chips').innerHTML=['All',...cl].map(c=>`<button class="chip ${c===S.cat?'on':''}" data-cat="${esc(c)}">${esc(c==='All'?t('all'):c)}</button>`).join('');
+  $('#catList').innerHTML=cl.map(c=>`<option value="${esc(c)}">`).join('');
+  const q=S.q.toLowerCase();
+  const list=items.filter(i=>(S.cat==='All'||i.cat===S.cat)&&(!q||[i.name,i.user,i.url,i.cat,i.note].join(' ').toLowerCase().includes(q)))
+    .sort((a,b)=>a.name.localeCompare(b.name));
+  if(!list.length){
+    $('#grid').innerHTML=`<div class="empty"><div class="logo"><svg class="i"><use href="#i-lock"/></svg></div><h3>${items.length?t('noMatch'):t('emptyT')}</h3><p>${items.length?t('tryOther'):t('emptyH')}</p></div>`;return;
+  }
+  $('#grid').innerHTML=list.map(i=>{
+    const shown=S.revealed.has(i.id),u=normUrl(i.url);
+    return`<div class="card" data-id="${i.id}">
+      <div class="ch"><div class="av" style="background:${colorFor(i.name)}">${esc(i.name.trim().charAt(0).toUpperCase()||'?')}</div>
+        <div><div class="nm">${esc(i.name)}</div>${i.cat?`<span class="tag">${esc(i.cat)}</span>`:''}</div>
+        <div class="acts"><button class="ibtn" data-a="edit" title="${t('tEdit')}"><svg class="i"><use href="#i-edit"/></svg></button><button class="ibtn d" data-a="del" title="${t('tDel')}"><svg class="i"><use href="#i-trash"/></svg></button></div></div>
+      ${u?`<div class="row"><span class="lb">${t('lnk')}</span><span class="val"><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(host(u))}</a></span><button class="ibtn" data-a="open" title="${t('tOpen')}"><svg class="i"><use href="#i-link"/></svg></button></div>`:''}
+      ${i.user?`<div class="row"><span class="lb">${t('usr')}</span><span class="val">${esc(i.user)}</span><button class="ibtn" data-a="cu" title="${t('tCopyU')}"><svg class="i"><use href="#i-copy"/></svg></button></div>`:''}
+      ${i.pass?`<div class="row"><span class="lb">${t('pas')}</span><span class="val mono">${shown?esc(i.pass):'••••••••••'}</span><button class="ibtn" data-a="eye" title="${t('tShow')}"><svg class="i"><use href="#i-eye"/></svg></button><button class="ibtn" data-a="cp" title="${t('tCopyP')}"><svg class="i"><use href="#i-copy"/></svg></button></div>`:''}
+      ${i.note?`<div class="note">${esc(i.note)}</div>`:''}
+    </div>`}).join('');
+}
+$('#q').addEventListener('input',e=>{S.q=e.target.value;render()});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-cat]');if(b){S.cat=b.dataset.cat;render()}});
+async function copy(t,label){
+  try{await navigator.clipboard.writeText(t);toast(t('tCopied',{x:label}));setTimeout(()=>navigator.clipboard.writeText('').catch(()=>{}),30000)}
+  catch{toast(t('tBlocked'))}
+}
+$('#grid').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;
+  const id=b.closest('.card').dataset.id,it=S.vault.items.find(x=>x.id===id);if(!it)return;
+  const a=b.dataset.a;
+  if(a==='eye'){S.revealed.has(id)?S.revealed.delete(id):S.revealed.add(id);render()}
+  else if(a==='cp')copy(it.pass,t('tPw'));
+  else if(a==='cu')copy(it.user,t('tUs'));
+  else if(a==='open')window.open(normUrl(it.url),'_blank','noopener');
+  else if(a==='edit')openItem(it);
+  else if(a==='del'&&confirm(t('cDel',{x:it.name}))){S.vault.items=S.vault.items.filter(x=>x.id!==id);(S.vault.del=S.vault.del||{})[id]=Date.now();await persist();render();toast(t('tDeleted'))}
+});
+
+/* ---------- add / edit ---------- */
+function openItem(it){
+  S.editId=it?it.id:null;
+  $('#itemTitle').textContent=it?t('editTitle'):t('addTitle');
+  $('#fName').value=it?.name||'';$('#fCat').value=it?.cat||(S.cat!=='All'?S.cat:'');
+  $('#fUrl').value=it?.url||'';$('#fUser').value=it?.user||'';$('#fPass').value=it?.pass||'';$('#fNote').value=it?.note||'';
+  $('#fPass').type='password';meter();$('#dlgItem').showModal();$('#fName').focus();
+}
+$('#addBtn').onclick=()=>openItem(null);
+$('#fEye').onclick=()=>{const p=$('#fPass');p.type=p.type==='password'?'text':'password'};
+function genPw(n=16){
+  const set='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*-_=+';
+  const r=crypto.getRandomValues(new Uint32Array(n));let s='';
+  for(let i=0;i<n;i++)s+=set[r[i]%set.length];
+  return s;
+}
+$('#fGen').onclick=()=>{$('#fPass').value=genPw();$('#fPass').type='text';meter()};
+function meter(){
+  const p=$('#fPass').value;let sc=0;
+  if(p.length>=8)sc++;if(p.length>=12)sc++;if(/[a-z]/.test(p)&&/[A-Z]/.test(p))sc++;if(/\d/.test(p))sc++;if(/[^A-Za-z0-9]/.test(p))sc++;
+  const m=$('#meter');m.style.width=(p?sc*20:0)+'%';m.style.background=sc<=2?'#f43f5e':sc<=3?'#f59e0b':'#22c55e';
+}
+$('#fPass').addEventListener('input',meter);
+$('#itemForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const o={name:$('#fName').value.trim(),cat:$('#fCat').value.trim(),url:$('#fUrl').value.trim(),user:$('#fUser').value.trim(),pass:$('#fPass').value,note:$('#fNote').value.trim()};
+  if(!o.name)return;
+  if(S.editId){const it=S.vault.items.find(x=>x.id===S.editId);Object.assign(it,o,{updated:Date.now()})}
+  else S.vault.items.push(Object.assign({id:crypto.randomUUID(),updated:Date.now()},o));
+  await persist();$('#dlgItem').close();render();toast(t('tSaved'));
+});
+document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(c)c.closest('dialog').close()});
+
+/* ---------- password prompt ---------- */
+function askPw(title,text){
+  return new Promise(res=>{
+    $('#pwTitle').textContent=title;$('#pwText').textContent=text;$('#pwIn').value='';
+    const d=$('#dlgPw');let done=false;
+    const fin=v=>{if(done)return;done=true;d.close();$('#pwForm').onsubmit=null;res(v)};
+    $('#pwForm').onsubmit=e=>{e.preventDefault();fin($('#pwIn').value)};
+    $('#pwCancel').onclick=()=>fin(null);d.oncancel=()=>{done=true;res(null)};
+    d.showModal();$('#pwIn').focus();
+  });
+}
+
+/* ---------- Excel / CSV ---------- */
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+let xlsxP;function needXlsx(){
+  if(window.XLSX)return Promise.resolve(true);
+  return xlsxP||(xlsxP=loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js').then(()=>true).catch(()=>false));
+}
+function download(name,data,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+const stamp=()=>new Date().toISOString().slice(0,10);
+$('#xlsxBtn').onclick=async()=>{
+  if(!S.vault.items.length)return toast(t('tNoExp'));
+  if(!confirm(t('cExcel')))return;
+  const rows=[['Application','Category','Link','Username','Password','Notes'],...S.vault.items.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(i=>[i.name,i.cat,i.url,i.user,i.pass,i.note])];
+  if(await needXlsx()){
+    const ws=XLSX.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:26},{wch:16},{wch:34},{wch:28},{wch:26},{wch:36}];
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Credentials');
+    XLSX.writeFile(wb,`credentials-${stamp()}.xlsx`);toast(t('tExcelOk'));
+  }else{
+    const csv='﻿'+rows.map(r=>r.map(c=>`"${String(c??'').replace(/"/g,'""')}"`).join(',')).join('\r\n');
+    download(`credentials-${stamp()}.csv`,csv,'text/csv;charset=utf-8');toast(t('tCsv'));
+  }
+};
+function parseCSV(t){
+  const rows=[];let r=[],f='',q=false;t=t.replace(/^﻿/,'');
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}
+    else if(c=='"')q=true;else if(c==','){r.push(f);f=''}
+    else if(c=='\n'||c=='\r'){if(c=='\r'&&t[i+1]=='\n')i++;r.push(f);rows.push(r);r=[];f=''}
+    else f+=c}
+  if(f||r.length){r.push(f);rows.push(r)}return rows;
+}
+$('#impBtn').onclick=()=>$('#fileImp').click();
+$('#fileImp').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  let rows;
+  try{
+    if(/\.csv$/i.test(f.name))rows=parseCSV(await f.text());
+    else{if(!await needXlsx())return toast(t('tNoXl'));
+      const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''})}
+  }catch{return toast(t('tReadFail'))}
+  if(rows.length<2)return toast(t('tNoRows'));
+  const H=rows[0].map(h=>String(h).toLowerCase().trim());
+  const idx=(...k)=>H.findIndex(h=>k.some(x=>h===x||h.includes(x)));
+  const m={name:idx('application','app','service','site','name','title'),cat:idx('category','type','group'),url:idx('link','url','website'),user:idx('username','user name','user','login','email'),pass:idx('password','pass'),note:idx('note','remark','comment')};
+  if(m.name<0&&m.user<0)return toast(t('tHdr'));
+  let n=0;
+  for(const r of rows.slice(1)){
+    const g=k=>k<0?'':String(r[k]??'').trim();
+    const o={name:g(m.name)||g(m.url)||g(m.user),cat:g(m.cat),url:g(m.url),user:g(m.user),pass:String(r[m.pass]??''),note:g(m.note)};
+    if(!o.name&&!o.pass)continue;
+    if(S.vault.items.some(i=>i.name===o.name&&i.user===o.user&&i.url===o.url))continue;
+    S.vault.items.push(Object.assign({id:crypto.randomUUID(),updated:Date.now()},o));n++;
+  }
+  await persist();render();toast(t('tImported',{n}));
+};
+
+/* ---------- backup file ---------- */
+async function mergeBlob(blob){
+  if(!blob||!blob.ct||!blob.salt||!blob.iv)throw new Error('bad');
+  const pw=await askPw(t('bkPwT'),t('bkPwX'));
+  if(pw===null)return;
+  let data;
+  try{data=await openWith(blob,pw)}catch{return toast(t('tBadPw'))}
+  const add=(data.items||[]).filter(o=>!S.vault.items.some(i=>i.name===o.name&&i.user===o.user&&i.url===o.url));
+  if(!add.length)return toast(t('tNothingNew'));
+  if(!confirm(t('cAdd',{n:add.length})))return;
+  add.forEach(o=>S.vault.items.push(Object.assign({},o,{id:crypto.randomUUID()})));
+  await persist();render();toast(t('tAdded',{n:add.length}));
+}
+$('#bkDown').onclick=()=>{download(`vault-backup-${stamp()}.enc.json`,localStorage.getItem(STORE),'application/json');toast(t('tBkDown'))};
+$('#bkUp').onclick=()=>$('#fileBk').click();
+$('#fileBk').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{await mergeBlob(JSON.parse(await f.text()))}catch{toast(t('tBadBk'))}
+};
+
+/* ---------- settings ---------- */
+$('#setBtn').onclick=()=>{$('#sLock').value=String(cfg().lock);recStatus();$('#sNew').value=$('#sNew2').value='';$('#dlgSet').showModal()};
+$('#sLock').onchange=e=>{setCfg({lock:+e.target.value});armIdle();toast(t('tLockUp'))};
+$('#sChange').onclick=async()=>{
+  const a=$('#sNew').value,b=$('#sNew2').value;
+  if(a.length<8)return toast(t('min8'));
+  if(a!==b)return toast(t('mismatch'));
+  S.salt=crypto.getRandomValues(new Uint8Array(16));S.wp=await wrapRaw(await derive(a,S.salt),S.dek);
+  await persist();$('#dlgSet').close();toast(t('tChanged'));
+};
+
+/* ---------- recovery key / key wrapping ---------- */
+function dekKey(raw){return crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])}
+async function wrapRaw(kek,raw){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},kek,raw);return{iv:b64e(iv),ct:b64e(ct)}}
+async function unwrapRaw(kek,w){return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(w.iv)},kek,b64d(w.ct)))}
+const RKA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function genRk(){const r=crypto.getRandomValues(new Uint8Array(24));let s='';for(let i=0;i<24;i++){if(i&&i%4===0)s+='-';s+=RKA[r[i]&31]}return s}
+const normRk=x=>String(x).toUpperCase().replace(/[^A-Z0-9]/g,'');
+async function openWith(blob,secret){
+  if(blob.v===2){
+    try{const dek=await unwrapRaw(await derive(secret,b64d(blob.salt)),blob.wp);return await openBlob(blob,await dekKey(dek))}catch{}
+    if(blob.rec){const dek=await unwrapRaw(await derive(normRk(secret),b64d(blob.rec.salt)),blob.rec);return await openBlob(blob,await dekKey(dek))}
+    throw new Error('bad');
+  }
+  return openBlob(blob,await derive(secret,b64d(blob.salt)));
+}
+function showRec(rk){
+  return new Promise(res=>{
+    const d=$('#dlgRec');let done=false;
+    $('#recKey').textContent=rk;$('#recAck').checked=false;$('#recCont').disabled=true;
+    $('#recAck').onchange=e=>{$('#recCont').disabled=!e.target.checked};
+    $('#recCopy').onclick=()=>navigator.clipboard.writeText(rk).then(()=>toast(t('tCopied',{x:t('recName')}))).catch(()=>toast(t('tBlocked')));
+    $('#recDown').onclick=()=>download('credential-vault-recovery-key.txt',`Credential Vault - RECOVERY KEY\r\n\r\n${rk}\r\n\r\nKeep this file OFFLINE (print it or store it away from this computer).\r\nAnyone who has this key AND your vault file/backup can open your vault.\r\nCreated: ${stamp()}\r\n`,'text/plain');
+    $('#recCont').onclick=()=>{done=true;d.close();res()};
+    d.oncancel=e=>e.preventDefault();
+    d.onclose=()=>{if(!done&&S.key)d.showModal()};
+    d.showModal();
+  });
+}
+async function newRecovery(){
+  if(!S.dek)return;
+  const rk=genRk(),salt=crypto.getRandomValues(new Uint8Array(16));
+  const w=await wrapRaw(await derive(normRk(rk),salt),S.dek);
+  S.rec={salt:b64e(salt),iv:w.iv,ct:w.ct};
+  await persist();recStatus();
+  await showRec(rk);
+}
+function recStatus(){const e=$('#recSt');if(e)e.innerHTML=S.rec?`<span class="ok">${t('recSetOn')}</span>`:`<span class="bad">${t('recSetOff')}</span>`}
+$('#recNew').onclick=async()=>{if(S.rec&&!confirm(t('cRecNew')))return;$('#dlgSet').close();await newRecovery()};
+$('#forgotBtn').onclick=()=>{$('#lockForm').classList.add('hide');$('#resetForm').classList.remove('hide');$('#rsErr').textContent='';setTimeout(()=>$('#rkIn').focus(),50)};
+$('#rsBack').onclick=()=>{$('#resetForm').classList.add('hide');$('#lockForm').classList.remove('hide');$('#mp').focus()};
+$('#eraseBtn').onclick=async()=>{
+  if(!confirm(t(cloudOn()?'cEraseCloud':'cErase')))return;
+  if(cloudOn()&&fdb&&fuser){try{await fdb.collection('vaults').doc(fuser.uid).delete()}catch{toast(t('syncOff'));return}}
+  localStorage.removeItem(STORE);localStorage.removeItem(baseKey());localStorage.removeItem(pendKey());
+  $('#resetForm').classList.add('hide');$('#lockForm').classList.remove('hide');lockInit();toast(t('tErased'));
+};
+$('#resetForm').addEventListener('submit',async e=>{
+  e.preventDefault();const err=$('#rsErr');err.textContent='';
+  const rk=$('#rkIn').value,n1=$('#rn1').value,n2=$('#rn2').value;
+  let blob;try{blob=JSON.parse(localStorage.getItem(STORE))}catch{}
+  if(!blob||blob.v!==2||!blob.rec){err.textContent=t('rsNone');return}
+  if(n1.length<8){err.textContent=t('min8');return}
+  if(n1!==n2){err.textContent=t('mismatch');return}
+  const b=$('#rsBtn');b.disabled=true;
+  try{
+    let dek,vault;
+    try{dek=await unwrapRaw(await derive(normRk(rk),b64d(blob.rec.salt)),blob.rec);vault=await openBlob(blob,await dekKey(dek))}
+    catch{err.textContent=t('rsBad');return}
+    S.dek=dek;S.key=await dekKey(dek);S.vault=vault;S.rev=blob.rev||0;S.baseRev=+(localStorage.getItem(baseKey())||0);S.salt=crypto.getRandomValues(new Uint8Array(16));
+    S.wp=await wrapRaw(await derive(n1,S.salt),dek);S.rec=null;
+    await persist();
+    ['#rkIn','#rn1','#rn2'].forEach(s=>$(s).value='');
+    $('#resetForm').classList.add('hide');$('#lockForm').classList.remove('hide');
+    $('#lock').classList.add('hide');$('#app').classList.remove('hide');render();armIdle();toast(t('rsDone'));
+    newRecovery();
+  }finally{b.disabled=false}
+});
+
+/* ---------- cloud (Firebase) ---------- */
+let fauth=null,fdb=null,fuser=null,syncState='',authUp=false,pushT=null,pushing=false;
+const cloudOn=()=>!!(FIREBASE_CONFIG&&FIREBASE_CONFIG.apiKey);
+const baseKey=()=>'cv_base_'+STORE,pendKey=()=>'cv_pend_'+STORE;
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms||8000))]);
+const clean=o=>JSON.parse(JSON.stringify(o));
+const meta=c=>({v:c.v,rev:c.rev||0,salt:c.salt,wp:c.wp,rec:c.rec,iv:c.iv,ct:c.ct});
+function setSync(st){
+  syncState=st;const e=$('#syncSt');if(!e)return;
+  if(!cloudOn()||!st){e.textContent='';return}
+  e.textContent={ok:t('syncOk'),syncing:t('syncing'),off:t('syncOff'),err:t('syncErr')}[st]||'';
+  e.style.color=st==='ok'?'var(--ok)':st==='syncing'?'var(--mut)':'var(--warn)';
+}
+function mergeVaults(a,b){
+  const da=a.del||{},db=b.del||{},del=Object.assign({},db);
+  for(const k in da)if(del[k]===undefined||da[k]>del[k])del[k]=da[k];
+  const m=new Map();
+  for(const it of [...(b.items||[]),...(a.items||[])]){const o=m.get(it.id);if(!o||(it.updated||0)>=(o.updated||0))m.set(it.id,it)}
+  const items=[...m.values()].filter(it=>!(del[it.id]&&del[it.id]>=(it.updated||0)));
+  return{items,del};
+}
+async function loadFirebase(){
+  if(fauth)return;
+  const base='https://www.gstatic.com/firebasejs/10.12.2/';
+  for(const f of ['firebase-app-compat.js','firebase-auth-compat.js','firebase-firestore-compat.js'])await loadScript(base+f);
+  if(!firebase.apps.length)firebase.initializeApp(FIREBASE_CONFIG);
+  fauth=firebase.auth();fdb=firebase.firestore();
+}
+const localBlob=()=>{try{return JSON.parse(localStorage.getItem(STORE))}catch{return null}};
+async function syncDown(){
+  if(!fdb||!fuser)return;
+  try{
+    const snap=await withTimeout(fdb.collection('vaults').doc(fuser.uid).get());
+    if(snap.exists&&localStorage.getItem(pendKey())!=='1'){
+      const c=snap.data(),l=localBlob();
+      if(!l||(c.rev||0)>(l.rev||0)){localStorage.setItem(STORE,JSON.stringify(clean(meta(c))));localStorage.setItem(baseKey(),String(c.rev||0))}
+    }
+    setSync('ok');
+  }catch{setSync('off')}
+}
+async function syncPull(){
+  if(!cloudOn()||!fdb||!fuser||!S.key||localStorage.getItem(pendKey())==='1')return;
+  try{
+    const snap=await withTimeout(fdb.collection('vaults').doc(fuser.uid).get());
+    setSync('ok');
+    if(!snap.exists)return;
+    const c=snap.data();if((c.rev||0)<=(S.rev||0))return;
+    let remote;try{remote=await openBlob(c,S.key)}catch{return}
+    S.vault=remote;S.salt=b64d(c.salt);S.wp=c.wp;S.rec=c.rec||null;S.rev=c.rev||0;S.baseRev=S.rev;
+    localStorage.setItem(STORE,JSON.stringify(clean(meta(c))));localStorage.setItem(baseKey(),String(S.rev));
+    render();toast(t('tPulled'));
+  }catch{setSync('off')}
+}
+function cloudPush(){
+  if(!cloudOn()||!fuser||!S.key)return;
+  localStorage.setItem(pendKey(),'1');setSync('syncing');clearTimeout(pushT);pushT=setTimeout(doPush,700);
+}
+async function doPush(){
+  if(!fdb||!fuser||!S.key)return;
+  if(pushing){clearTimeout(pushT);pushT=setTimeout(doPush,700);return}
+  pushing=true;
+  try{
+    const ref=fdb.collection('vaults').doc(fuser.uid);let final=null,merged=false;
+    await withTimeout(fdb.runTransaction(async tx=>{
+      const snap=await tx.get(ref),c=snap.exists?snap.data():null;
+      if(c&&(c.rev||0)>(S.baseRev||0)){
+        let remote=null;try{remote=await openBlob(c,S.key)}catch{}
+        if(!remote){const e=new Error('conflict');e.code='cv/conflict';throw e}
+        S.vault=mergeVaults(S.vault,remote);S.salt=b64d(c.salt);S.wp=c.wp;S.rec=c.rec||null;merged=true;
+        S.rev=Math.max(S.rev||0,c.rev||0)+1;
+      }
+      final=await seal(S.vault);
+      tx.set(ref,Object.assign(clean(final),{updated:firebase.firestore.FieldValue.serverTimestamp()}));
+    }),15000);
+    localStorage.setItem(STORE,JSON.stringify(clean(final)));
+    S.baseRev=S.rev;localStorage.setItem(baseKey(),String(S.rev));localStorage.removeItem(pendKey());
+    setSync('ok');if(merged)render();
+  }catch(e){setSync(e&&e.code==='cv/conflict'?'err':'off')}
+  finally{pushing=false}
+}
+function afterUnlock(){if(!cloudOn())return;if(localStorage.getItem(pendKey())==='1')doPush();else syncPull()}
+addEventListener('online',()=>{if(cloudOn()&&!fauth)initCloud();if(S.key&&localStorage.getItem(pendKey())==='1')doPush()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S.key&&cloudOn())afterUnlock()});
+function authMode(up){
+  authUp=up;$('#auPass2').classList.toggle('hide',!up);
+  $('#auBtn').textContent=up?t('auUp'):t('auIn');$('#auToggle').textContent=up?t('auToIn'):t('auToUp');
+  $('#auErr').textContent='';$('#auPass').autocomplete=up?'new-password':'current-password';
+}
+const authErr=e=>({'auth/invalid-credential':t('auErrCred'),'auth/invalid-login-credentials':t('auErrCred'),'auth/wrong-password':t('auErrCred'),'auth/user-not-found':t('auErrCred'),'auth/email-already-in-use':t('auErrExists'),'auth/weak-password':t('min8'),'auth/invalid-email':t('auErrEmail'),'auth/network-request-failed':t('auErrNet'),'auth/too-many-requests':t('auErrMany')}[e&&e.code]||t('auErrOther',{x:(e&&e.code)||e}));
+$('#auToggle').onclick=()=>authMode(!authUp);
+$('#authForm').addEventListener('submit',async e=>{
+  e.preventDefault();const err=$('#auErr');err.textContent='';
+  if(!fauth){err.textContent=t('auOffline');return}
+  const em=$('#auEmail').value.trim(),pw=$('#auPass').value;
+  if(!em){err.textContent=t('auErrEmail');return}
+  if(authUp){if(pw.length<8){err.textContent=t('min8');return}if(pw!==$('#auPass2').value){err.textContent=t('mismatch');return}}
+  const b=$('#auBtn');b.disabled=true;
+  try{authUp?await fauth.createUserWithEmailAndPassword(em,pw):await fauth.signInWithEmailAndPassword(em,pw);$('#auPass').value=$('#auPass2').value=''}
+  catch(x){err.textContent=authErr(x)}finally{b.disabled=false}
+});
+$('#auForgot').onclick=async()=>{
+  const em=$('#auEmail').value.trim(),err=$('#auErr');
+  if(!em){err.textContent=t('auNeedEmail');return}if(!fauth){err.textContent=t('auOffline');return}
+  try{await fauth.sendPasswordResetEmail(em);err.textContent='';toast(t('auReset',{x:em}))}catch(x){err.textContent=authErr(x)}
+};
+$('#signOutBtn').onclick=()=>{if(fauth)fauth.signOut()};
+$('#driveBtn').onclick=()=>$('#dlgBk').showModal();
+async function initCloud(){
+  if(!cloudOn()||fauth)return;
+  $('#lock').classList.add('hide');
+  try{await loadFirebase()}catch{$('#auth').classList.remove('hide');$('#auErr').textContent=t('auOffline');return}
+  fauth.onAuthStateChanged(async u=>{
+    fuser=u||null;
+    if(u){
+      STORE='cv_vault_u_'+u.uid;S.baseRev=+(localStorage.getItem(baseKey())||0);
+      await syncDown();
+      $('#auth').classList.add('hide');$('#lock').classList.remove('hide');lockInit();
+    }else{STORE='cv_vault_none';lockNow()}
+  });
+}
+
+/* ---------- install ---------- */
+let deferredInstall=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;document.querySelectorAll('.instBtn').forEach(b=>b.classList.remove('hide'))});
+addEventListener('appinstalled',()=>{deferredInstall=null;document.querySelectorAll('.instBtn').forEach(b=>b.classList.add('hide'))});
+document.querySelectorAll('.instBtn').forEach(b=>b.onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();try{await deferredInstall.userChoice}catch{}deferredInstall=null;document.querySelectorAll('.instBtn').forEach(x=>x.classList.add('hide'))});
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ---------- language ---------- */
+function setT(el,txt){const sp=el.querySelector(':scope > span');if(sp){sp.textContent=txt;return}const n=[...el.childNodes].reverse().find(x=>x.nodeType===3);if(n)n.nodeValue=txt;else el.append(txt)}
+function applyLang(){
+  document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+  document.title=t('appName');document.querySelectorAll('.langsel,#sLangSel').forEach(e=>e.value=lang);
+  const nth=(s,i)=>document.querySelectorAll(s)[i||0];
+  const T=(s,k,i)=>{const e=nth(s,i);if(e)setT(e,t(k))};
+  const P=(s,k)=>{const e=$(s);if(e)e.placeholder=t(k)};
+  const A=(s,k)=>{const e=$(s);if(e)e.title=t(k)};
+  const H=(s,k,i)=>{const e=nth(s,i);if(e)e.innerHTML=t(k,{o:location.origin})};
+  T('.lockcard h1','appName');T('.brand b','appName');P('#mp','mp');P('#mp2','mp2');
+  [['#addBtn','add','add'],['#xlsxBtn','excel','tExcel'],['#impBtn','imp','tImp'],['#driveBtn','bkTitle','bkTitle'],['#setBtn','settings','settings'],['#lockBtn','lock','tLock']].forEach(([s,k,ti])=>{T(s,k);A(s,ti)});
+  P('#q','search');
+  ['lName','lCat','lUrl','lUser','lPass','lNote'].forEach((k,i)=>T('#itemForm label',k,i));
+  P('#fName','phName');P('#fCat','phCat');P('#fNote','phNote');A('#fGen','tGen');
+  T('#itemForm .df .btn:not(.primary)','cancel');T('#itemForm .df .primary','save');
+  T('#pwCancel','cancel');T('#pwForm .primary','ok');
+  T('#bkTitle','bkTitle');T('#bkP','bkP');T('#bkDown','dBkDown');T('#bkUp','dBkUp');
+  T('#dlgSet h2','setTitle');T('#lblLang','sLang');T('#dlgSet label','sAuto',1);
+  ['o1','o2','o5','o15','o0'].forEach((k,i)=>T('#sLock option',k,i));
+  T('#dlgSet .sec h3','sChH');T('#dlgSet .sec p','sChP');P('#sNew','phNew');P('#sNew2','phNew2');T('#sChange','sChBtn');
+  T('#instLock','install');T('#instBtn','install');
+  T('#auH','appName');T('#auP','auP');P('#auEmail','auEmail');P('#auPass','auPass');P('#auPass2','auPass2');T('#auForgot','auForgot');T('#auNote','auNote');authMode(authUp);
+  T('#forgotBtn','forgot');T('#rsT','rsTitle');T('#rsP','rsText');P('#rkIn','rkPh');P('#rn1','phNew');P('#rn2','phNew2');
+  T('#rsBtn','rsBtn');T('#rsBack','back');T('#eraseBtn','eraseBtn');T('#recH','recSetH');T('#recP','recSetP');T('#recNew','recNewBtn');
+  T('#recTitle','recTitle');T('#recText','recText');T('#recCopy','recCopy');T('#recDown','recDown');T('#recAckL','recAck');T('#recCont','recCont');recStatus();
+  if(S.key)render();lockInit();setSync(syncState);
+}
+function setLang(v){lang=v;localStorage.setItem('cv_lang',v);applyLang()}
+document.querySelectorAll('.langsel,#sLangSel').forEach(e=>e.onchange=ev=>setLang(ev.target.value));
+applyLang();
+initCloud();
+</script>
+</body>
+</html>
