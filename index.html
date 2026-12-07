@@ -159,6 +159,14 @@ code{background:#0e1530;padding:2px 6px;border-radius:6px;font-size:12px;word-br
     <button type="button" class="link" id="auToggle">New here? Create an account</button>
     <small id="auNote">This password only signs you in.</small>
   </form>
+  <div class="lockcard hide" id="gate">
+    <div class="logo"><svg class="i"><use href="#i-shield"/></svg></div>
+    <h1 id="gateH"></h1>
+    <p id="gateP" style="line-height:1.6"></p>
+    <button class="btn primary" id="gateRetry" type="button"></button>
+    <button type="button" class="link" id="gateResend"></button>
+    <button type="button" class="link" id="gateOut"></button>
+  </div>
 </div>
 
 <!-- LOCK SCREEN -->
@@ -279,6 +287,13 @@ code{background:#0e1530;padding:2px 6px;border-radius:6px;font-size:12px;word-br
       <input type="password" id="sNew" placeholder="New master password (min 8 chars)" autocomplete="new-password" style="margin-bottom:8px">
       <input type="password" id="sNew2" placeholder="Confirm new password" autocomplete="new-password">
       <div class="btns" style="margin-top:10px"><button class="btn sm primary" id="sChange">Change password</button></div>
+    </div>
+    <div class="sec hide" id="admSec">
+      <h3 id="admH">Users (admin)</h3>
+      <p id="admP"></p>
+      <div id="admList" style="margin-bottom:10px"></div>
+      <input type="email" id="admEm" dir="ltr" autocomplete="off" style="margin-bottom:8px">
+      <div class="btns"><button class="btn sm primary" id="admAdd" type="button"></button></div>
     </div>
     <div class="sec">
       <h3 id="recH">Recovery key</h3>
@@ -583,7 +598,7 @@ $('#fileBk').onchange=async e=>{
 };
 
 /* ---------- settings ---------- */
-$('#setBtn').onclick=()=>{$('#sLock').value=String(cfg().lock);recStatus();$('#sNew').value=$('#sNew2').value='';$('#dlgSet').showModal()};
+$('#setBtn').onclick=()=>{admRefresh();$('#sLock').value=String(cfg().lock);recStatus();$('#sNew').value=$('#sNew2').value='';$('#dlgSet').showModal()};
 $('#sLock').onchange=e=>{setCfg({lock:+e.target.value});armIdle();toast(t('tLockUp'))};
 $('#sChange').onclick=async()=>{
   const a=$('#sNew').value,b=$('#sNew2').value;
@@ -772,15 +787,79 @@ async function initCloud(){
   if(!cloudOn()||fauth)return;
   $('#lock').classList.add('hide');
   try{await loadFirebase()}catch{$('#auth').classList.remove('hide');$('#auErr').textContent=t('auOffline');return}
-  fauth.onAuthStateChanged(async u=>{
-    fuser=u||null;
-    if(u){
-      STORE='cv_vault_u_'+u.uid;S.baseRev=+(localStorage.getItem(baseKey())||0);
-      await syncDown();
-      $('#auth').classList.add('hide');$('#lock').classList.remove('hide');lockInit();
-    }else{STORE='cv_vault_none';lockNow()}
-  });
+  fauth.onAuthStateChanged(enter);
 }
+const ADMIN_EMAIL='pkshabeer28@gmail.com';
+const i3=(en,ml,ar)=>lang==='ml'?ml:lang==='ar'?ar:en;
+const mailOf=u=>((u&&u.email)||'').toLowerCase();
+const isAdmin=()=>!!(fuser&&fuser.emailVerified&&mailOf(fuser)===ADMIN_EMAIL);
+let verSent='';
+function showGate(kind){
+  $('#lock').classList.add('hide');$('#app').classList.add('hide');$('#auth').classList.remove('hide');
+  $('#authForm').classList.add('hide');$('#gate').classList.remove('hide');
+  const em=mailOf(fuser);
+  if(kind==='verify'){
+    $('#gateH').textContent=i3('Verify your email','ഇമെയിൽ സ്ഥിരീകരിക്കൂ','تحقق من بريدك الإلكتروني');
+    $('#gateP').textContent=i3('We sent a verification link to '+em+'. Open it (check spam too), then press the button below.','സ്ഥിരീകരണ ലിങ്ക് '+em+'-ലേക്ക് അയച്ചിട്ടുണ്ട്. അത് തുറക്കൂ (സ്പാം കൂടി നോക്കൂ), എന്നിട്ട് താഴെയുള്ള ബട്ടൺ അമർത്തൂ.','أرسلنا رابط التحقق إلى '+em+'. افتحه (وتحقق من الرسائل غير المرغوبة) ثم اضغط الزر أدناه.');
+    $('#gateRetry').textContent=i3('I have verified, continue','സ്ഥിരീകരിച്ചു, തുടരുക','تم التحقق، متابعة');
+    $('#gateResend').classList.remove('hide');
+  }else{
+    $('#gateH').textContent=i3('Not authorised','അനുമതിയില്ല','غير مصرّح');
+    $('#gateP').textContent=i3(em+' is not on the allowed list. Ask the admin to add your email, then try again.',em+' അനുവദിച്ച ലിസ്റ്റിൽ ഇല്ല. അഡ്മിനോട് നിങ്ങളുടെ ഇമെയിൽ ചേർക്കാൻ പറയൂ, എന്നിട്ട് വീണ്ടും ശ്രമിക്കൂ.',em+' غير موجود في قائمة المسموح لهم. اطلب من المسؤول إضافة بريدك ثم حاول مجددًا.');
+    $('#gateRetry').textContent=i3('Try again','വീണ്ടും ശ്രമിക്കുക','حاول مجددًا');
+    $('#gateResend').classList.add('hide');
+  }
+  $('#gateResend').textContent=i3('Resend verification email','സ്ഥിരീകരണ ഇമെയിൽ വീണ്ടും അയയ്ക്കുക','إعادة إرسال رسالة التحقق');
+  $('#gateOut').textContent=t('signOut');
+}
+function hideGate(){$('#gate').classList.add('hide');$('#authForm').classList.remove('hide')}
+async function enter(u){
+  fuser=u||null;
+  if(!u){STORE='cv_vault_none';hideGate();lockNow();return}
+  try{await u.reload();fuser=fauth.currentUser||u}catch{}
+  if(!fuser.emailVerified){
+    if(verSent!==fuser.uid){verSent=fuser.uid;try{await fuser.sendEmailVerification()}catch{}}
+    showGate('verify');return;
+  }
+  try{await fuser.getIdToken(true)}catch{}
+  let ok=false;
+  try{ok=isAdmin()||(await fdb.collection('allowed').doc(mailOf(fuser)).get()).exists}catch{ok=false}
+  if(!ok){showGate('denied');return}
+  STORE='cv_vault_u_'+fuser.uid;S.baseRev=+(localStorage.getItem(baseKey())||0);
+  await syncDown();
+  hideGate();$('#auth').classList.add('hide');$('#lock').classList.remove('hide');lockInit();
+}
+$('#gateRetry').onclick=()=>enter(fauth&&fauth.currentUser);
+$('#gateResend').onclick=async()=>{try{await fauth.currentUser.sendEmailVerification();toast(i3('Verification email sent','സ്ഥിരീകരണ ഇമെയിൽ അയച്ചു','تم إرسال رسالة التحقق'))}catch{toast(i3('Try again in a few minutes','കുറച്ച് കഴിഞ്ഞ് ശ്രമിക്കൂ','حاول بعد دقائق'))}};
+$('#gateOut').onclick=()=>{if(fauth)fauth.signOut()};
+
+/* ---------- admin: allowed users ---------- */
+async function admRefresh(){
+  const sec=$('#admSec');if(!cloudOn()||!isAdmin()){sec.classList.add('hide');return}
+  sec.classList.remove('hide');
+  $('#admH').textContent=i3('Users (admin)','യൂസർമാർ (അഡ്മിൻ)','المستخدمون (المسؤول)');
+  $('#admP').textContent=i3('Only emails listed here can use the vault. Add an email, then that person creates their own account with it, verifies it and sets their own master password.','ഇവിടെ ചേർത്ത ഇമെയിലുകൾക്ക് മാത്രമേ വോൾട്ട് ഉപയോഗിക്കാനാകൂ. ഇമെയിൽ ചേർത്താൽ ആ ആൾ അതേ ഇമെയിലിൽ സ്വന്തം അക്കൗണ്ട് ഉണ്ടാക്കി, സ്ഥിരീകരിച്ച്, സ്വന്തം മാസ്റ്റർ പാസ്‌വേഡ് സെറ്റ് ചെയ്യും.','فقط البريد المدرج هنا يمكنه استخدام الخزنة. أضف بريدًا ثم ينشئ صاحبه حسابه ويتحقق منه ويضع كلمة مروره الرئيسية.');
+  $('#admEm').placeholder='name@wakame-ksa.com';$('#admAdd').textContent=i3('Add user','യൂസറെ ചേർക്കുക','إضافة مستخدم');
+  const box=$('#admList');box.textContent='';
+  try{
+    const qs=await fdb.collection('allowed').get();
+    const rows=[];qs.forEach(d=>rows.push(d.id));rows.sort();
+    if(!rows.length){const e=document.createElement('div');e.style.cssText='color:var(--mut);font-size:13px';e.textContent=i3('No users added yet.','ആരെയും ചേർത്തിട്ടില്ല.','لم تتم إضافة أحد بعد.');box.append(e)}
+    rows.forEach(em=>{
+      const r=document.createElement('div');r.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #ffffff14';
+      const sp=document.createElement('span');sp.dir='ltr';sp.style.cssText='font-size:13.5px;word-break:break-all';sp.textContent=em;
+      const b=document.createElement('button');b.type='button';b.className='btn sm danger';b.textContent=i3('Remove','നീക്കുക','إزالة');
+      b.onclick=async()=>{if(!confirm(i3('Remove '+em+'? They will lose access (their saved data stays encrypted in the cloud).',em+' നീക്കണോ? ആക്സസ് നഷ്ടപ്പെടും (സേവ് ചെയ്ത ഡാറ്റ എൻക്രിപ്റ്റഡ് ആയി ക്ലൗഡിൽ തന്നെ ഉണ്ടാകും).',"إزالة "+em+"؟ سيفقد الوصول.")))return;
+        try{await fdb.collection('allowed').doc(em).delete();admRefresh()}catch{toast(t('syncErr'))}};
+      r.append(sp,b);box.append(r);
+    });
+  }catch{box.textContent=t('syncErr')}
+}
+$('#admAdd').onclick=async()=>{
+  const em=$('#admEm').value.trim().toLowerCase();
+  if(!/^[^\s@\/]+@[^\s@\/]+\.[^\s@\/]+$/.test(em)){toast(t('auErrEmail'));return}
+  try{await fdb.collection('allowed').doc(em).set({added:Date.now(),by:mailOf(fuser)});$('#admEm').value='';toast(i3('User added','യൂസറെ ചേർത്തു','تمت الإضافة'));admRefresh()}catch{toast(t('syncErr'))}
+};
 
 /* ---------- install ---------- */
 let deferredInstall=null;
